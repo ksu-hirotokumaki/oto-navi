@@ -1,7 +1,7 @@
 # 講義資料・演習とOtoNaviの対応表
 
 確認日: 2026-11-28
-状態: **資料確認済み・適用案は未承認**
+状態: **資料確認済み・MVP方針4点は合意済み**
 
 ## 1. 確認範囲
 
@@ -42,7 +42,7 @@
 | `scripts/api_basics/04_output_control.py` | LLMから検索条件を受け取る場合の構造化出力 |
 | `scripts/api_basics/05_rag_basics_tohokubert.py` | 検索結果を回答へ渡す最小RAG。検索精度と生成精度を分けて考える |
 | `scripts/api_basics/06_react_agent.py` | 許可済みツールだけを実行し、Action／Observationを反復する原型 |
-| `backend/core/rag_runner.py` | ChromaDB検索、引用、検索設定の既存例。MVP採用は未決 |
+| `backend/core/rag_runner.py` | ChromaDB検索、引用、検索設定の既存例。意味検索の比較で参照する |
 
 ### API・DB・UseCase
 
@@ -77,11 +77,15 @@ Issue #34のブランチは確認時点でmainへマージ済みとは確認で�
 - RDB、Vector DB、UseCase、Serviceは役割と要件に応じて使い分ける
 - ReActでは、モデルが関数を直接実行せず、アプリが許可ツールを実行する
 
-### OtoNavi向けの提案であり未確定
+### OtoNaviで合意した適用方針
 
 - 最初の音源集合にOtoLogicのCC BY 4.0素材を少数使う
-- キーワード／カテゴリースコアを先に作り、Embeddingは比較後に追加する
-- React＋Djangoを残しつつ、講義システムの必要部分だけを土台にする
+- カテゴリー／メタデータ検索を先に作り、Embeddingは比較後に採否を判断する
+- 講義システムの必要部分だけを土台にする
+- ローカルOllamaを基本とし、ルールベースの代替を用意する
+
+### OtoNavi向けの設計案
+
 - LLMを確認質問と条件抽出に限定し、推薦候補と規約は決定的な処理で検証する
 - アカウント、クラウド公開、大量データ収集をMVPの対象外にする
 
