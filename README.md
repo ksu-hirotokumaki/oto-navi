@@ -3,7 +3,7 @@
 対話型AIによるフリーBGM・効果音探索支援システムです。
 
 > [!IMPORTANT]
-> MVPの基本方針は2026-11-28に合意しました。現在は、個別音源の権利確認、画面の操作設計、実装前の仕様整理を進める段階です。
+> MVPの基本方針は2026-11-28に合意しました。最初の実装はローカルの接続確認画面です。音源、探索画面、対話は後続の段階で扱います。
 
 ## 解決したい課題
 
@@ -60,11 +60,47 @@ OtoNaviは、カテゴリーと自由文を入口に、試聴後の感想、AI�
 
 カテゴリーのみ・自然言語・対話＋A/B比較の3方式を、同じ音源集合と探索課題で比べる案です。候補決定までの時間、試聴回数、最終候補の満足度、公式配布元とクレジット条件を確認できたかを記録します。[比較手順と記録表](docs/mvp-acceptance-and-evaluation.md)
 
+## Macでローカル起動
+
+Python 3.13とNode.js 22.12以降を用意します。以下はこのリポジトリのルートから実行します。初回の依存パッケージ取得にはインターネット接続が必要です。
+
+1つ目のターミナルでDjangoを起動します。
+
+```sh
+python3.13 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+.venv/bin/python backend/manage.py migrate
+.venv/bin/python backend/manage.py runserver 127.0.0.1:8000
+```
+
+2つ目のターミナルでReactを起動します。
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+[ローカル動作確認画面](http://127.0.0.1:5173/)で「接続できました」と表示されれば、ReactからDjango APIを通してSQLiteに接続できています。APIの生の応答は [`GET /api/health/`](http://127.0.0.1:8000/api/health/) で確認でき、正常時は `{"status":"ok","database":"ok"}` を返します。Djangoを止めると画面でAPIの接続エラーを確認でき、Djangoを起動して「接続を再確認」を押すと復帰します。
+
+この画面の起動にAPIキー、Ollama、音源は不要です。授業配布のOpenAI APIキーは、利用条件を確認したうえで実際にAPIが必要になった段階で扱います。
+
+### 開発時の確認
+
+```sh
+.venv/bin/python backend/manage.py check
+.venv/bin/python backend/manage.py test otonavi
+.venv/bin/python backend/manage.py migrate --check
+npm --prefix frontend run build
+```
+
+SQLiteファイルは `backend/db.sqlite3` に生成されます。開発サーバーを止めるには、各ターミナルで `Ctrl+C` を押します。
+
 ## 現在の状態
 
 - リポジトリ：作成済み
 - 講義PDF 7点：この準備作業で参照可能であることを確認済み
 - 講義リポジトリ：資料、演習、コード、熊木さんの演習ブランチを確認済み
 - 要件・設計：MVP方針4点は合意済み。個別の受入条件と設計詳細は準備Issueで検討
-- プログラム：未実装
+- プログラム：React・Django REST Framework・SQLiteのローカル動作確認
 - 教員招待：保留
