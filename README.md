@@ -41,6 +41,9 @@ OtoNaviは、カテゴリーと自由文を入口に、試聴後の感想、AI�
 | [講義資料・演習対応表](docs/course-materials-map.md) | PDFの資料名・ページ、演習パス、OtoNaviへの適用 | 確認済みの資料対応 |
 | [要件定義草案](docs/requirements-draft.md) | 機能・非機能要件、受入条件、対象外、未決事項 | 方針合意・詳細レビュー中 |
 | [MVPの受入確認と比較評価](docs/mvp-acceptance-and-evaluation.md) | 合格条件、3方式の比較手順、記録表 | Issue #2 レビュー案 |
+| [ローカルデモ構成](docs/local-demo-plan.md) | 講義コードの再利用範囲、作業Macの確認、Ollama測定手順 | Issue #3 レビュー案 |
+| [デモ用音源候補](docs/research/demo-audio-candidates.md) | OtoLogicのBGM・効果音8件と個別の出典・表示条件 | Issue #4 レビュー案 |
+| [画面ワイヤーフレーム](docs/mvp-wireframe.md) | 検索、試聴、A/B比較、再推薦と異常時の操作 | Issue #5 レビュー案 |
 | [設計草案](docs/architecture-draft.md) | 構成、責務、データ、検索段階、選択肢比較 | 方針合意・詳細レビュー中 |
 | [音源・外部サービス調査](docs/research/audio-sources.md) | 公式規約、API、費用、試聴・分析・再配布の可否 | 2026-11-28確認 |
 | [Issue分解案](docs/issue-plan-draft.md) | 準備Issueと、実装候補の依存・完了条件 | 準備Issueを追跡中 |
