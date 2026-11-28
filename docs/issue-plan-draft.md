@@ -56,7 +56,7 @@
 - 依存: P0-1
 - 成果物: 候補音源一覧、出典、作者、ライセンス、credit、確認日、除外理由
 - 作業: OtoLogic候補を少数選び、各作品ページと共通規約を確認する
-- 進捗: [音源候補一覧](research/demo-audio-candidates.md)に8件の配布ページと利用方法別の判断を記録。実際の再生確認後に採用IDを固定する
+- 進捗: [音源候補一覧](research/demo-audio-candidates.md)に8件の出典、利用条件、公式試聴版の読込結果、比較ペアの第一候補を記録。配布ZIPと聞き比べの確認後に採用IDを固定する
 - 完了条件: 全候補について取得、ローカル試聴、GitHubへの同梱・再配布を区別し、各判断の根拠と確認日を記録する
 - 検証: 二重チェック表。音源・PDF・秘密情報をIssue本文へ添付しない
 - リスク: 素材取得と再配布条件の誤認。公開前に再確認する
@@ -78,8 +78,9 @@
 - 領域／規模: 横断／M
 - 依存: P0-2
 - 成果物: Frontend、Backend、RDBの起動、health、設定例、test／lint入口
-- 作業候補: React、Django REST Framework、DB、Dockerの必要部分を整える
-- 完了条件: 新環境でREADME手順により起動し、Frontend→health APIを確認できる
+- 作業候補: React、Django REST Framework、SQLiteをローカルでつなぐ。[ローカル構成案](local-demo-plan.md)
+- 完了条件: READMEの手順で起動し、ブラウザにAPIの接続状態が表示される。Djangoの初期マイグレーションをテスト用SQLiteで実行できる
+- 音源とモデルの準備は後続のIssueで扱う。配布ZIPの確認が続いている間も、この起動確認は進められる
 - 検証: Backend test、Frontend test／lint、secretがないこと
 - リスク: 講義repoの不要機能を持ち込む。取り込み一覧をPRに記載する
 
