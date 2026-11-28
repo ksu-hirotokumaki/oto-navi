@@ -1,0 +1,276 @@
+# OtoNavi 設計草案
+
+状態: **Draft（比較・相談用、未実装）**
+作成日: 2026-11-28
+
+## 1. 設計目標
+
+- 対話とA/B比較で探索条件を更新できる
+- 候補・作者・利用条件をAIの推測から分離する
+- 追加費用なしのローカルデモを成立させる
+- 講義のReact、Backend、RDB、ReAct、UseCase、テストを説明できる
+- Embedding、外部API、音響特徴量を後から比較追加できる
+- 個人開発として理解・検証できる大きさに保つ
+
+## 2. 構成選択肢
+
+| 選択肢 | 概要 | 利点 | 欠点 | 判断案 |
+| --- | --- | --- | --- | --- |
+| A. 講義システム全体を土台 | React＋Django＋PostgreSQL＋Ollama＋ChromaDB＋Dockerを派生 | 授業資産と既存テストを最大活用 | 不要機能・構成が多く、理解と保守が重い | そのまま全採用はしない |
+| B. 講義構成の最小縦切り | React、Django API、RDB、Ollamaを中心に必要部分だけ取り込む | 学習内容とMVPのバランスが良い | 取り込む範囲とApache-2.0表示の整理が必要 | **推奨・未決** |
+| C. Django単体の小規模アプリ | Django template中心、必要ならJavaScript | 最短で動かしやすい | React演習を活かしにくく、UI比較が窮屈 | 期限が厳しい場合の代替 |
+| D. Frontendのみ | 固定JSONとブラウザ内処理 | 最も小さい | 履歴、外部秘密、UseCase、DBの学習を活かせない | 不採用案 |
+
+## 3. 推奨する論理構成（未決）
+
+```mermaid
+flowchart LR
+    UI[React UI] --> API[Django REST API]
+    API --> UC[Recommendation UseCase]
+    UC --> QS[Question Service]
+    UC --> SS[Search Service]
+    UC --> LS[License Service]
+    UC --> RS[Recommendation Service]
+    UC --> DB[(RDB)]
+    QS --> LLM[LLM Adapter]
+    RS --> LLM
+    LLM --> LOCAL[Local Ollama]
+    SS -. optional .-> VECTOR[Embedding / ChromaDB]
+    SS -. Phase 2 .-> EXT[External Source Adapter]
+```
+
+外部API、ChromaDB、音響特徴量は破線の任意要素とし、MVPの最初から依存しない。
+
+## 4. 責務
+
+| 層・部品 | 担当 | 担当しない |
+| --- | --- | --- |
+| View／Controller | 認証方針に従うHTTP受付、Serializer呼出し、UseCase呼出し、HTTP応答 | 検索スコア、LLM反復、直接DB更新 |
+| Serializer | 文字列長、enum、UUID、件数、型、空入力の検証 | 推薦判断、会話保存 |
+| Recommendation UseCase | セッション取得／作成、条件更新、質問か検索かの判断、Service呼出し、成功時保存 | HTTP status、SDK固有処理 |
+| Question Service | 不足条件の判定、確認質問候補、同じ質問の反復防止 | 音源取得、ライセンス断定 |
+| Search Service | フィルター、スコア、候補集合、0件理由 | 会話文生成、外部規約の解釈 |
+| Recommendation Service | 多様性を考慮した上位候補、A/Bの差分軸、候補ID検証 | 存在しない候補の生成 |
+| License Service | 保存済み根拠から表示状態、クレジット、要確認理由を組み立てる | 法的助言、根拠のない補完 |
+| LLM Adapter／Runner | 構造化条件抽出、確認質問の自然化、許可ツール反復、上限・timeout | ORM、任意コード実行 |
+| Repository／Model | 音源、根拠、セッション、turn、推薦、比較、評価の永続化 | 推薦規則 |
+| External Source Adapter | API認証、rate limit、応答変換、障害隔離 | UI、DB transaction全体 |
+
+講義第7回の考え方を適用するが、クラス数を増やすこと自体は目的にしない。MVPではQuestion／Search／Licenseの3つを分け、変更理由とテスト境界が同じ処理はまとめる。
+
+## 5. 主な処理フロー
+
+### 初回探索
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant UI
+    participant API
+    participant UC as UseCase
+    participant Q as Question Service
+    participant S as Search Service
+    participant DB
+
+    User->>UI: 種別・カテゴリー・自由文
+    UI->>API: 探索開始
+    API->>UC: 検証済み入力
+    UC->>Q: 不足・矛盾を確認
+    alt 確認が必要
+        Q-->>UC: 質問と不足項目
+        UC->>DB: セッション・条件・質問を保存
+        UC-->>UI: clarification_required
+    else 検索可能
+        UC->>S: 検索条件
+        S-->>UC: 候補IDとスコア根拠
+        UC->>DB: 条件・推薦イベントを保存
+        UC-->>UI: 候補と検証済み表示情報
+    end
+```
+
+### 試聴後の再推薦
+
+1. 利用者の感想を入力検証する。
+2. 既存の明示条件とフィードバックを読み込む。
+3. 変更する条件と維持する条件を分ける。
+4. 検索結果から候補IDを得る。
+5. 前回と同一候補だけにならないように多様性を調整する。
+6. 成功したturn、条件差分、候補を短いtransactionで保存する。
+
+LLM外部通信の間はDB transactionを保持しない。失敗時に利用者入力だけ、または空の推薦イベントだけを残すかはAPI契約時に決める。推奨は「失敗ログは別に記録し、会話turnは成功時にまとめて保存」。
+
+## 6. データモデル案
+
+```mermaid
+erDiagram
+    AUDIO_SOURCE ||--o{ AUDIO_ITEM : provides
+    AUDIO_SOURCE ||--o{ LICENSE_EVIDENCE : has
+    AUDIO_ITEM ||--o{ AUDIO_ITEM_LICENSE : governed_by
+    LICENSE_EVIDENCE ||--o{ AUDIO_ITEM_LICENSE : supports
+    SEARCH_SESSION ||--o{ CONVERSATION_TURN : contains
+    SEARCH_SESSION ||--o{ PREFERENCE_STATE : snapshots
+    SEARCH_SESSION ||--o{ RECOMMENDATION_EVENT : produces
+    RECOMMENDATION_EVENT ||--o{ RECOMMENDATION_ITEM : includes
+    AUDIO_ITEM ||--o{ RECOMMENDATION_ITEM : recommended
+    SEARCH_SESSION ||--o{ COMPARISON_FEEDBACK : records
+    AUDIO_ITEM ||--o{ COMPARISON_FEEDBACK : compared
+```
+
+### MVPで必要な表候補
+
+| Entity | 主な項目 | 備考 |
+| --- | --- | --- |
+| AudioSource | name、homepage、terms_url、checked_at、policy_status | 配布元単位の根拠 |
+| AudioItem | title、creator、kind、source_page、preview/local path、duration、tags、active | 音源の正本メタデータ |
+| LicenseEvidence | source、license_code、official_url、checked_at、attribution、notes | 規約根拠。本文転載は避ける |
+| SearchSession | uuid、status、started_at、search_mode | MVPは単一利用者、所有者なし候補 |
+| ConversationTurn | session、role、content、created_at | 内部推論・APIキーは保存しない |
+| PreferenceState | session、version、kind、categories、tags、free_text | JSONを使う場合も許可キーを決める |
+| RecommendationEvent | session、mode、query_snapshot、algorithm_version、created_at | 再現性用 |
+| RecommendationItem | event、audio_item、rank、score、reason_code | 自然文理由だけでなくcodeを残す |
+| ComparisonFeedback | session、left_item、right_item、winner、reason、created_at | A/Bの学習用 |
+
+`AudioItem`とタグの多対多を正規化するか、少数データとしてJSON配列にするかは未決。検索と管理の簡単さを実測して決める。
+
+## 7. 検索・推薦の段階
+
+### Level 0: 固定フィルター＋説明可能スコア（推奨MVP）
+
+- 種別と必須カテゴリーで絞る
+- タグ一致、除外条件、長さ等に重みを付ける
+- 前回の却下理由を減点する
+- 上位から似すぎない候補を選ぶ
+- `matched_tags`、`unmatched_preferences`等を理由codeとして返す
+
+利点: 無料、速い、再現可能、単体テストしやすい。
+欠点: 言い換えと未知表現に弱い。
+
+### Level 1: テキストEmbedding（条件付き）
+
+- 自由文と音源説明を同じモデルでEmbeddingする
+- メタデータfilter後にVector類似度を加える
+- Level 0をbaselineとして、固定クエリで改善した場合だけ採用する
+
+少数データでは単純スコアとの差が出ない可能性がある。ChromaDBはLevel 1採用時に検討する。
+
+### Level 2: 音響特徴量（発展）
+
+- tempo、duration、energy等の解釈可能な特徴から開始する
+- 規約上分析可能な音源だけを対象にする
+- 抽出器とversionを記録する
+
+### Level 3: 外部横断検索（発展）
+
+- OpenverseまたはFreesound Adapterを候補にする
+- sourceごとのlicense、rate limit、failureを分離する
+- 外部結果をそのままDBの検証済みデータに昇格させない
+
+## 8. LLM／ReAct設計案
+
+### 許可する役割
+
+- 自由文を許可済み検索項目へ構造化する
+- 足りない項目から、一つの確認質問を生成する
+- 候補間の検証済み差分を自然な言葉で説明する
+- 利用者のフィードバックを「維持／強める／弱める／除外」へ変換する
+
+### 許可しない役割
+
+- DBにない音源、作者、URL、ライセンスの生成
+- 規約の最終判断
+- 任意URL取得、任意コード、任意ファイル操作
+- 音源ダウンロードや外部投稿
+
+### Tool候補
+
+| Tool | 入力 | 出力 | 上限 |
+| --- | --- | --- | --- |
+| `search_audio` | kind、categories、tags、exclude、limit | 候補ID、score、reason_code | limitは1〜5 |
+| `get_audio_details` | 許可済みaudio IDs | 検証済み表示項目 | 1回5件以内 |
+| `get_license_evidence` | audio ID | source、status、official URL、checked_at | 読み取り専用 |
+| `compare_audio` | 2 IDs、axes | 検証済み属性差 | 同一ID不可 |
+| `update_preferences` | 許可済み差分 | 更新後状態 | enum／文字長制限 |
+
+Runnerは最大step、timeout、出力長、tool schemaを制限する。モデルが出したIDは毎回DBで存在・有効性を検証する。ReActを使わず、UseCaseが決定的にTool順序を組む案も比較する。
+
+## 9. UI案
+
+### 画面構成候補
+
+1. 探索開始：BGM／効果音、カテゴリー、任意文
+2. 探索ワークスペース：会話、現在条件、候補カード、試聴
+3. A/B比較：2候補、再生／停止、選択、理由
+4. 決定内容：選択候補、配布元、クレジット、公式規約、確認事項
+
+小規模化のため、2〜4を同一画面の状態切替で実現する案を推奨する。
+
+### アクセシビリティ
+
+- ページを開いても音を自動再生しない
+- 同時に複数音源を再生しない
+- 再生状態をアイコンだけでなく文字と`aria`状態で表す
+- 再生、停止、A/B選択、送信をキーボードで操作できる
+- 候補更新後に見出しへフォーカスを移す、またはlive regionで通知する
+- 波形や色だけを推薦理由にしない
+- 外部リンクとダウンロードを区別する
+
+W3C WCAG 2.2のうち、Audio Control、Keyboard、No Keyboard Trap、Contrast、Focus Visible、Target Size等をMVPチェック項目にする案とする。
+
+## 10. API契約候補
+
+まだ仕様書ではない。リソース名とルートは実装前に確定する。
+
+| 操作 | 候補 | 用途 |
+| --- | --- | --- |
+| 探索開始 | `POST /api/search-sessions/` | 初期条件、質問または候補を返す |
+| 対話継続 | `POST /api/search-sessions/{uuid}/turns/` | 感想・回答を送り、次の状態を返す |
+| セッション取得 | `GET /api/search-sessions/{uuid}/` | 条件、会話、最新候補を復元する |
+| A/B記録 | `POST /api/search-sessions/{uuid}/comparisons/` | winnerと理由を保存する |
+| 音源詳細 | `GET /api/audio-items/{id}/` | 表示可能なメタデータと根拠 |
+
+会話を既存講義Agent `execute`へ統合する案もある。OtoNavi固有の状態が多いため、`search-session`を明示する方が契約を説明しやすいが、既存資産の再利用性と比較して決める。
+
+## 11. セキュリティ・プライバシー
+
+- MVPはlocalhostに限定し、CORSを広く開けない
+- 外部APIキーはサーバー環境変数へ置き、Frontendへ渡さない
+- 会話入力、URL、UUID、JSON、LLM tool argsを検証する
+- エラーにsecret、内部prompt、stack traceを含めない
+- 外部APIのtimeout、rate limit、最大件数を設定する
+- ログは候補IDとstatusを中心にし、会話本文は必要性を確認する
+- 公開する場合は、認証とSearchSessionの所有権を別Issueで必須にする
+
+OWASP API Security Top 10とSecrets Managementは実装時のレビュー観点に使うが、MVPへ企業向けVaultを必須導入するような過剰対応はしない。
+
+## 12. テスト戦略
+
+| 層 | 主な確認 | 外部依存 |
+| --- | --- | --- |
+| Service単体 | スコア、除外、0件、A/B差分、license status | なし |
+| UseCase単体 | 質問→検索→保存順、履歴、失敗時未保存 | LLM／Repositoryを置換 |
+| API | 型、範囲、UUID、status、JSON契約 | LLMを置換、テストDB |
+| DB | 制約、関連、transaction、migration | テストDB |
+| UI component | 入力、待機、0件、エラー、キーボード、再生状態 | APIを置換 |
+| E2E | 代表シナリオ、A/B、公式リンク表示 | 固定データ、安定したLLM疑似応答 |
+| 手動 | 実ローカルLLM、音質、使いやすさ、主要ブラウザ | ローカル環境 |
+
+LLMの文面一致ではなく、schema、候補IDの包含関係、禁止IDがないこと、質問種別、失敗時動作を検証する。
+
+## 13. パフォーマンスとコスト
+
+- 検索は少数データから開始し、DB indexは実クエリに必要なものだけ付ける
+- LLM呼出しは1 turnあたり上限を設け、確認質問が不要な場合は呼ばない構成も比較する
+- 会話履歴は全文を無制限に送らず、明示Preference Stateを正本にする
+- 外部APIはcache条件が規約上許される場合だけcacheする
+- 実測前に複雑な非同期基盤や分散cacheを導入しない
+
+## 14. 未決事項
+
+[要件定義草案](requirements-draft.md)の未決事項に加え、次を設計レビューで決める。
+
+1. `search-session`専用APIか、講義Agent API拡張か
+2. SQLiteで開始するか、講義と同じPostgreSQLを最初から使うか
+3. タグの正規化とPreference StateのJSON schema
+4. LLM失敗turnを会話へ保存するか、別の実行ログだけにするか
+5. 音源ファイルのリポジトリ同梱、Git LFS、ローカル取得手順のどれを使うか
+6. 固定データの件数とカテゴリー構成
