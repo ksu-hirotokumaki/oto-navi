@@ -14,7 +14,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .clarification import plan_search
-from .local_audio import local_audio_path
+from .local_audio import local_audio_file
 from .search import active_audio_items, search_audio_items
 from .serializers import (
     AudioItemSerializer,
@@ -60,11 +60,12 @@ def search_clarification(request):
 def audio_preview(_request, code):
     item = get_object_or_404(active_audio_items(), pk=code)
     license_status = AudioItemSerializer().get_license(item)["status"]
-    path = local_audio_path(item, license_status)
-    if path is None:
+    preview = local_audio_file(item, license_status)
+    if preview is None:
         raise Http404
+    path, content_type = preview
     try:
         audio_file = path.open("rb")
     except (FileNotFoundError, PermissionError) as error:
         raise Http404 from error
-    return FileResponse(audio_file, content_type="audio/mpeg")
+    return FileResponse(audio_file, content_type=content_type)

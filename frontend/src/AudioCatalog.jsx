@@ -6,6 +6,7 @@ const kindLabels = { bgm: "BGM", sfx: "効果音" };
 
 function AudioCard({ item, matchReason, preview, togglePreview }) {
   const { license } = item;
+  const demoOnly = license.status === "demo_only";
   const active = preview?.status === "loading" || preview?.status === "playing";
   const label = active ? "停止" : "再生";
   return (
@@ -28,10 +29,15 @@ function AudioCard({ item, matchReason, preview, togglePreview }) {
         ) : <p>ローカル試聴の準備中</p>}
       </div>
       <dl>
-        <dt>配布元</dt>
+        <dt>{demoOnly ? "制作元" : "配布元"}</dt>
         <dd>
           {item.source_url ? (
-            <a href={item.source_url} aria-label={`${item.title}の公式配布ページ（${item.source}）`}>
+            <a
+              href={item.source_url}
+              aria-label={demoOnly
+                ? `${item.title}の制作記録`
+                : `${item.title}の公式配布ページ（${item.source}）`}
+            >
               {item.source}
             </a>
           ) : item.source}
@@ -51,6 +57,9 @@ function AudioCard({ item, matchReason, preview, togglePreview }) {
           </>
         )}
       </dl>
+      {demoOnly && (
+        <p className="review-note"><strong>授業デモ用</strong>。{license.reason}</p>
+      )}
       {license.status === "needs_review" && (
         <p className="review-note"><strong>利用条件は要確認</strong>。{license.reason}</p>
       )}

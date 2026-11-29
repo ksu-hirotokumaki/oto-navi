@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from rest_framework import serializers
 
-from .local_audio import local_audio_path
+from .local_audio import is_original_demo, local_audio_file
 from .models import AudioCategory, AudioItem, validate_evidence_url
 from .search import search_categories, validate_search_combination
 
@@ -29,6 +29,12 @@ class AudioItemSerializer(serializers.ModelSerializer):
         return safe_public_url(item.source_url)
 
     def get_license(self, item):
+        if is_original_demo(item) and self.get_source_url(item) and item.creator.strip():
+            return {
+                "status": "demo_only",
+                "reason": "この授業デモ用に合成しました。外部利用の条件は要確認です。",
+            }
+
         evidence = getattr(item, "license_evidence", None)
         if evidence is None:
             return {
@@ -88,7 +94,7 @@ class AudioSearchItemSerializer(AudioItemSerializer):
         ]
 
     def get_preview_url(self, item):
-        if local_audio_path(item, self.get_license(item)["status"]):
+        if local_audio_file(item, self.get_license(item)["status"]):
             return reverse("audio_preview", kwargs={"code": item.code})
         return None
 
