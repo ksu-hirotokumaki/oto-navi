@@ -19,17 +19,21 @@ function ComparisonSound({ item, side, preview, togglePreview }) {
 }
 
 export default function AudioComparison({
-  items, session, latestComparison, preview, togglePreview, stopPreview,
+  items, session, latestComparison, preview, togglePreview, stopPreview, applyComparison,
 }) {
   const playable = items.filter((item) => item.preview_url);
   const choices = playable.filter((item) =>
     playable.some((other) => other.code !== item.code && other.kind === item.kind),
   );
-  const initialLeft = choices[0];
-  const [leftId, setLeftId] = useState(initialLeft?.code ?? "");
-  const [rightId, setRightId] = useState(
-    choices.find((item) => item.kind === initialLeft?.kind && item.code !== initialLeft.code)?.code ?? "",
+  const initialLeft = choices.find((item) => item.code === latestComparison?.left.code) ?? choices[0];
+  const initialRightChoices = choices.filter(
+    (item) => item.kind === initialLeft?.kind && item.code !== initialLeft?.code,
   );
+  const initialRight = initialRightChoices.find(
+    (item) => item.code === latestComparison?.right.code,
+  ) ?? initialRightChoices[0];
+  const [leftId, setLeftId] = useState(initialLeft?.code ?? "");
+  const [rightId, setRightId] = useState(initialRight?.code ?? "");
   const [winner, setWinner] = useState("");
   const [reason, setReason] = useState("");
   const [saved, setSaved] = useState(latestComparison);
@@ -177,6 +181,9 @@ export default function AudioComparison({
           <h4>最後の比較記録</h4>
           <p>{saved.winner.toUpperCase()}　{selected.title}</p>
           <p className="saved-reason">{saved.reason}</p>
+          <button type="button" className="rerank-button" onClick={applyComparison} disabled={saving}>
+            選んだ理由で再検索
+          </button>
         </div>
       )}
     </section>

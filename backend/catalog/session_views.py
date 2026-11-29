@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from .comparisons import latest_comparison, record_comparison
 from .models import SearchSession
+from .recommendations import rank_with_feedback
 from .serializers import (
     ComparisonInputSerializer,
     SearchSessionCreateSerializer,
@@ -26,6 +27,9 @@ from .session_use_cases import SearchSessionConflict, load_search, refine_search
 
 
 def search_session_payload(session, results):
+    comparison = latest_comparison(session)
+    items, match_reason, empty_reason = results
+    ranked, feedback_ranking = rank_with_feedback(items, comparison)
     return {
         "session": {
             "id": str(session.pk),
@@ -33,8 +37,9 @@ def search_session_payload(session, results):
             "category": session.category,
             "revision": session.revision,
         },
-        "latest_comparison": serialize_comparison(latest_comparison(session)),
-        **serialize_search_results(results),
+        "latest_comparison": serialize_comparison(comparison),
+        "feedback_ranking": feedback_ranking,
+        **serialize_search_results((ranked, match_reason, empty_reason)),
     }
 
 

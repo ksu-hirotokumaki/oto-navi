@@ -153,6 +153,10 @@ section + section {
   overflow-wrap: anywhere;
 }
 
+.rerank-button {
+  margin-top: 0.65rem;
+}
+
 .search-status:empty {
   margin: 0;
 }
