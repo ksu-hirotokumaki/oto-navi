@@ -178,6 +178,29 @@ erDiagram
 利点: 無料、速い、再現可能、単体テストしやすい。
 欠点: 言い換えと未知表現に弱い。
 
+### M3で実装した検索の基準（2026-11-29）
+
+| 音の種類 | カテゴリー表示 | APIの値 | 候補ID |
+| --- | --- | --- | --- |
+| BGM | 木琴 | `wood_mallet` | B01、B02 |
+| BGM | ポップス・ピアノ | `pop_piano` | B03、B04 |
+| 効果音 | アイテム取得 | `game_item` | S01、S02 |
+| 効果音 | ボタン操作 | `button` | S03、S04 |
+
+カテゴリーはOtoLogicの公式ページと素材名を基にした試行用の分類。 `AudioItem.category` を追加し、既存の候補IDに値を入れるデータマイグレーションを使う。候補が8件の間は1素材につき1カテゴリーとし、テーブルを増やさず検索条件を検証する。複数カテゴリーを持つ素材が必要になった時点で、カテゴリー表との多対多にする案を比較する。現在の並びは候補ID昇順で、一致の強さを表すスコアは付けていない。 [候補と公式出典](research/demo-audio-candidates.md)
+
+読み取り専用の `GET /api/audio-search/` は任意の `kind`（`bgm` または `sfx`）と `category` を受け取る。両方あればAND条件。条件なしでは公開中の全件を返す。未定義の値と、種別に合わないカテゴリーはHTTP 400を返す。
+
+| 応答項目 | 内容 |
+| --- | --- |
+| `items` | 一致した候補。M2の音源・規約情報にカテゴリー名とコードを加える |
+| `match_reason` | カテゴリー指定時は `category_match`、種類のみの指定時は `kind_match`。表示文を添える。条件なし・0件では `null` |
+| `empty_reason` | 結果がある場合は `null`。条件つきで0件なら `no_matches`、条件なしで公開候補が0件なら `catalog_empty` |
+| `categories` | 選択肢のコード、日本語名、対応する音の種類 |
+
+- **講義の適用**。第5回の実装・テスト・仕様文書を対応させる進め方と、第7回の責務分離を適用した。ViewはHTTPを受け、Serializerが入力を検証し、Search ServiceがSQLiteの絞り込みと理由を返す。セッションを扱うUseCaseからも同じ検索を呼べる構造にした。 [講義資料・演習対応表](course-materials-map.md)
+- **外部公式資料**。Djangoのデータマイグレーション、DRFの選択肢検証、W3Cの検索結果件数と0件の通知方法を2026-11-29に確認した。検索結果の件数はフォーカスを移動せずに伝えられるよう、同じステータス要素へ表示する。 [Django](https://docs.djangoproject.com/en/5.2/topics/migrations/#data-migrations) · [DRF](https://www.django-rest-framework.org/api-guide/fields/#choicefield) · [W3C](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22)
+
 ### Level 1: テキストEmbedding（条件付き）
 
 - 自由文と音源説明を同じモデルでEmbeddingする

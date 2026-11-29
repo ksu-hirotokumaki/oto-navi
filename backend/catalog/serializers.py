@@ -1,7 +1,12 @@
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
-from .models import AudioItem, validate_evidence_url
+from .models import (
+    AUDIO_CATEGORIES_BY_KIND,
+    AudioCategory,
+    AudioItem,
+    validate_evidence_url,
+)
 
 
 def safe_public_url(value):
@@ -60,3 +65,24 @@ class AudioItemSerializer(serializers.ModelSerializer):
             "checked_at": evidence.checked_at.isoformat(),
             "credit": f"「{item.title}」／{item.creator}／{evidence.name}",
         }
+
+
+class AudioSearchQuerySerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=AudioItem.Kind.choices, required=False)
+    category = serializers.ChoiceField(choices=AudioCategory.choices, required=False)
+
+    def validate(self, attrs):
+        kind = attrs.get("kind")
+        category = attrs.get("category")
+        if kind and category and category not in AUDIO_CATEGORIES_BY_KIND[kind]:
+            raise serializers.ValidationError(
+                {"category": "選択した音の種類に対応するカテゴリーを指定してください。"}
+            )
+        return attrs
+
+
+class AudioSearchItemSerializer(AudioItemSerializer):
+    category_label = serializers.CharField(source="get_category_display", read_only=True)
+
+    class Meta(AudioItemSerializer.Meta):
+        fields = [*AudioItemSerializer.Meta.fields, "category", "category_label"]
