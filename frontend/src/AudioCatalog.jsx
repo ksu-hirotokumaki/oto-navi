@@ -5,7 +5,7 @@ import useAudioPreview from "./useAudioPreview.js";
 
 const kindLabels = { bgm: "BGM", sfx: "効果音" };
 
-function AudioCard({ item, matchReason, preview, togglePreview }) {
+function AudioCard({ item, matchReason, feedbackReason, preview, togglePreview }) {
   const { license } = item;
   const demoOnly = license.status === "demo_only";
   const active = preview?.status === "loading" || preview?.status === "playing";
@@ -15,6 +15,7 @@ function AudioCard({ item, matchReason, preview, togglePreview }) {
       <p className="kind">{[kindLabels[item.kind], item.category_label].filter(Boolean).join(" · ")}</p>
       <h3>{item.title}</h3>
       {matchReason && <p className="match-reason">{matchReason.label}</p>}
+      {feedbackReason && <p className="match-reason">{feedbackReason}</p>}
       <div className="audio-preview">
         {item.preview_url ? (
           <>
@@ -76,6 +77,7 @@ export default function AudioCatalog() {
   const [job, setJob] = useState(() => ({ type: "load", id: savedSearchId() }));
   const questionHeading = useRef(null);
   const searchButton = useRef(null);
+  const resultStatus = useRef(null);
   const { preview, togglePreview, stopPreview } = useAudioPreview();
   const pending = result.status === "loading";
   const question = result.status === "question" ? result.question : null;
@@ -184,6 +186,12 @@ export default function AudioCatalog() {
     else run({ type: "load", id: null });
   }
 
+  function applyComparison() {
+    if (!result.session || pending) return;
+    run({ type: "load", id: result.session.id });
+    resultStatus.current?.focus();
+  }
+
   const restoreRequired = result.errorStatus === 409 || result.errorStatus === 404;
   let resultMessage = "";
   if (pending) {
@@ -253,10 +261,13 @@ export default function AudioCatalog() {
           </button>
         </div>
       </form>
-      <p className="search-status" role="status" aria-atomic="true">
+      <p className="search-status" role="status" aria-atomic="true" tabIndex={-1} ref={resultStatus}>
         {resultMessage}
         {result.status === "loaded" && result.notice && (
           <span className="search-notice">{result.notice}</span>
+        )}
+        {result.status === "loaded" && result.feedback_ranking && (
+          <span className="search-notice">{result.feedback_ranking.message}</span>
         )}
       </p>
       {question && (
@@ -298,6 +309,7 @@ export default function AudioCatalog() {
           preview={preview}
           togglePreview={togglePreview}
           stopPreview={stopPreview}
+          applyComparison={applyComparison}
         />
       )}
       {result.items?.length > 0 && (
@@ -307,6 +319,7 @@ export default function AudioCatalog() {
               key={item.code}
               item={item}
               matchReason={result.match_reason}
+              feedbackReason={result.feedback_ranking?.reasons?.[item.code]}
               preview={preview?.code === item.code ? preview : null}
               togglePreview={togglePreview}
             />
