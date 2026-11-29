@@ -38,7 +38,11 @@ async function request(url, signal, method = "GET", data) {
     error.status = response.status;
     throw error;
   }
-  const result = await response.json();
+  return response.json();
+}
+
+async function requestSearch(url, signal, method, data) {
+  const result = await request(url, signal, method, data);
   if (!Array.isArray(result.items) || !Array.isArray(result.categories)) {
     throw new Error("Invalid search response");
   }
@@ -48,24 +52,28 @@ async function request(url, signal, method = "GET", data) {
 export async function loadSearch(id, signal) {
   if (id) {
     try {
-      return await request(sessionUrl(id), signal);
+      return await requestSearch(sessionUrl(id), signal);
     } catch (error) {
       if (error.status !== 404) throw error;
     }
   }
-  return request("/api/audio-search/", signal);
+  return requestSearch("/api/audio-search/", signal);
+}
+
+export function clarifySearch(filters, preference, signal) {
+  return request("/api/search-clarification/", signal, "POST", { ...filters, preference });
 }
 
 export function saveSearch({ id, session, filters }, signal) {
   if (!session) {
-    return request("/api/search-sessions/", signal, "POST", { id, ...filters });
+    return requestSearch("/api/search-sessions/", signal, "POST", { id, ...filters });
   }
 
   const changes = Object.fromEntries(
     Object.entries(filters).filter(([key, value]) => value !== session[key]),
   );
-  if (!Object.keys(changes).length) return request(sessionUrl(id), signal);
-  return request(sessionUrl(id), signal, "PATCH", {
+  if (!Object.keys(changes).length) return requestSearch(sessionUrl(id), signal);
+  return requestSearch(sessionUrl(id), signal, "PATCH", {
     ...changes,
     revision: session.revision,
   });

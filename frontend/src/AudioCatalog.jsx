@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { loadSearch, rememberSearch, savedSearchId, saveSearch } from "./searchApi.js";
+import { useEffect, useRef, useState } from "react";
+import { clarifySearch, loadSearch, rememberSearch, savedSearchId, saveSearch } from "./searchApi.js";
 
 const kindLabels = { bgm: "BGM", sfx: "効果音" };
 
@@ -45,9 +45,13 @@ export default function AudioCatalog() {
   const [result, setResult] = useState({ status: "loading" });
   const [kind, setKind] = useState("");
   const [category, setCategory] = useState("");
+  const [preference, setPreference] = useState("");
   const [job, setJob] = useState(() => ({ type: "load", id: savedSearchId() }));
+  const questionHeading = useRef(null);
+  const searchButton = useRef(null);
   const pending = result.status === "loading";
-  const canSearch = Boolean(result.items) && !pending;
+  const question = result.status === "question" ? result.question : null;
+  const canSearch = Boolean(result.items) && !pending && !question;
   const categories = result.categories ?? [];
   const categoryChoices = categories.filter((option) => !kind || option.kind === kind);
 
@@ -58,14 +62,29 @@ export default function AudioCatalog() {
 
     async function loadCatalog() {
       try {
-        const data = job.type === "save"
-          ? await saveSearch(job, controller.signal)
-          : await loadSearch(job.id, controller.signal);
+        const signal = controller.signal;
+        let filters = job.filters;
+        let notice = job.notice;
+        if (job.type === "clarify") {
+          const decision = await clarifySearch(filters, job.preference, signal);
+          if (!active) return;
+          if (decision.action === "ask") {
+            setResult((previous) => ({ ...previous, status: "question", question: decision }));
+            return;
+          }
+          if (decision.action !== "search") throw new Error("Invalid clarification response");
+          filters = decision.filters;
+          notice = decision.notice;
+        }
+        const data = job.type === "load"
+          ? await loadSearch(job.id, signal)
+          : await saveSearch({ ...job, filters }, signal);
         if (active) {
           rememberSearch(data.session?.id);
           setKind(data.session?.kind ?? "");
           setCategory(data.session?.category ?? "");
-          setResult({ status: "loaded", ...data });
+          setPreference("");
+          setResult({ status: "loaded", ...data, notice });
         }
       } catch (error) {
         if (active) setResult((previous) => ({
@@ -86,18 +105,23 @@ export default function AudioCatalog() {
     };
   }, [job]);
 
+  useEffect(() => {
+    if (question) questionHeading.current?.focus();
+  }, [question]);
+
   function run(nextJob) {
     if (pending) return;
     setResult((previous) => ({ ...previous, status: "loading" }));
     setJob(nextJob);
   }
 
-  function runSearch(filters) {
+  function runSearch(filters, { text = "", notice = "" } = {}) {
     const session = result.session;
-    const retryingCreate = job.type === "save" && !job.session
-      && job.filters.kind === filters.kind && job.filters.category === filters.category;
+    const retryingCreate = job.type !== "load" && !job.session
+      && job.filters.kind === filters.kind && job.filters.category === filters.category
+      && job.preference === text;
     const id = session?.id ?? (retryingCreate ? job.id : window.crypto.randomUUID());
-    run({ type: "save", id, session, filters });
+    run({ type: text ? "clarify" : "save", id, session, filters, preference: text, notice });
   }
 
   function changeKind(event) {
@@ -109,7 +133,20 @@ export default function AudioCatalog() {
 
   function submitSearch(event) {
     event.preventDefault();
-    if (canSearch) runSearch({ kind, category });
+    if (canSearch) runSearch({ kind, category }, { text: preference.trim() });
+  }
+
+  function answerQuestion(filters) {
+    runSearch(filters, { notice: question.notice });
+    searchButton.current?.focus();
+  }
+
+  function cancelQuestion() {
+    setKind(result.session?.kind ?? "");
+    setCategory(result.session?.category ?? "");
+    setPreference("");
+    setResult((previous) => ({ ...previous, status: "loaded", question: null }));
+    searchButton.current?.focus();
   }
 
   function clearFilters() {
@@ -122,6 +159,8 @@ export default function AudioCatalog() {
   let resultMessage = "";
   if (pending) {
     resultMessage = "音源を読み込んでいます。";
+  } else if (question) {
+    resultMessage = "確認する項目が1つあります。";
   } else if (result.status === "loaded") {
     if (result.items.length) {
       resultMessage = `${result.items.length}件の音源`;
@@ -158,8 +197,18 @@ export default function AudioCatalog() {
             ))}
           </select>
         </label>
+        <label className="preference-field">
+          希望（自由入力・任意）
+          <input
+            type="text"
+            value={preference}
+            maxLength={200}
+            onChange={(event) => setPreference(event.target.value)}
+            disabled={!canSearch}
+          />
+        </label>
         <div className="search-actions">
-          <button type="submit" aria-disabled={!canSearch}>検索</button>
+          <button type="submit" ref={searchButton} aria-disabled={!canSearch}>検索</button>
           <button type="button" className="secondary-button" onClick={clearFilters} aria-disabled={!canSearch}>
             条件を解除
           </button>
@@ -167,15 +216,35 @@ export default function AudioCatalog() {
             type="button"
             className="secondary-button"
             onClick={() => {
-              if (result.session) run({ type: "load", id: null });
+              if (canSearch && result.session) run({ type: "load", id: null });
             }}
-            aria-disabled={pending || !result.session}
+            aria-disabled={!canSearch || !result.session}
           >
             新しい探索
           </button>
         </div>
       </form>
-      <p className="search-status" role="status" aria-atomic="true">{resultMessage}</p>
+      <p className="search-status" role="status" aria-atomic="true">
+        {resultMessage}
+        {result.status === "loaded" && result.notice && (
+          <span className="search-notice">{result.notice}</span>
+        )}
+      </p>
+      {question && (
+        <div className="clarification" role="group" aria-labelledby="clarification-heading">
+          <h3 id="clarification-heading" tabIndex={-1} ref={questionHeading}>{question.prompt}</h3>
+          <div className="search-actions">
+            {question.options.map((option) => (
+              <button key={option.label} type="button" onClick={() => answerQuestion(option.filters)}>
+                {option.label}
+              </button>
+            ))}
+            <button type="button" className="secondary-button" onClick={cancelQuestion}>
+              質問を取り消す
+            </button>
+          </div>
+        </div>
+      )}
       {result.status === "error" && (
         <>
           <p role="alert">
