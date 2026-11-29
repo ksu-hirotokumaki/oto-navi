@@ -13,6 +13,7 @@
       "source": "otologic",
       "kind": "bgm",
       "title": "穏やかなひととき-1(速い)",
+      "category": "wood_mallet",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/bgm/wood_mallet01.html"
     }
@@ -24,6 +25,7 @@
       "source": "otologic",
       "kind": "bgm",
       "title": "穏やかなひととき-2(遅い)",
+      "category": "wood_mallet",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/bgm/wood_mallet01.html"
     }
@@ -35,6 +37,7 @@
       "source": "otologic",
       "kind": "bgm",
       "title": "娯楽委員会",
+      "category": "pop_piano",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/bgm/pop-music-piano01.html"
     }
@@ -46,6 +49,7 @@
       "source": "otologic",
       "kind": "bgm",
       "title": "春の教室",
+      "category": "pop_piano",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/bgm/pop-music-piano01.html"
     }
@@ -57,6 +61,7 @@
       "source": "otologic",
       "kind": "sfx",
       "title": "SNES アクション01-14(アイテム)",
+      "category": "game_item",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/se/game-action01.html"
     }
@@ -68,6 +73,7 @@
       "source": "otologic",
       "kind": "sfx",
       "title": "SNES アクション01-15(アイテム)",
+      "category": "game_item",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/se/game-action01.html"
     }
@@ -79,6 +85,7 @@
       "source": "otologic",
       "kind": "sfx",
       "title": "オノマトペ ボタン ポチッ02-1(ドライ)",
+      "category": "button",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/se/onmtp-others01.html"
     }
@@ -90,6 +97,7 @@
       "source": "otologic",
       "kind": "sfx",
       "title": "オノマトペ ボタン ポチッ02-2(リバーブ)",
+      "category": "button",
       "creator": "OtoLogic",
       "source_url": "https://otologic.jp/free/se/onmtp-others01.html"
     }

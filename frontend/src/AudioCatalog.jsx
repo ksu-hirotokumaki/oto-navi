@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 
-function AudioCard({ item }) {
+const kindLabels = { bgm: "BGM", sfx: "効果音" };
+
+function AudioCard({ item, matchReason }) {
   const { license } = item;
   return (
     <li className="audio-card">
-      <p className="kind">{item.kind === "bgm" ? "BGM" : "効果音"}</p>
+      <p className="kind">{[kindLabels[item.kind], item.category_label].filter(Boolean).join(" · ")}</p>
       <h3>{item.title}</h3>
+      {matchReason && <p className="match-reason">{matchReason.label}</p>}
       <dl>
         <dt>配布元</dt>
         <dd>
@@ -39,7 +42,11 @@ function AudioCard({ item }) {
 
 export default function AudioCatalog() {
   const [result, setResult] = useState({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
+  const [categories, setCategories] = useState([]);
+  const [kind, setKind] = useState("");
+  const [category, setCategory] = useState("");
+  const [query, setQuery] = useState({ kind: "", category: "" });
+  const categoryChoices = categories.filter((option) => !kind || option.kind === kind);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -48,11 +55,21 @@ export default function AudioCatalog() {
 
     async function loadCatalog() {
       try {
-        const response = await fetch("/api/audio-items/", { signal: controller.signal });
-        if (!response.ok) throw new Error("Catalog request failed");
-        const items = await response.json();
-        if (!Array.isArray(items)) throw new Error("Invalid catalog response");
-        if (active) setResult({ status: "loaded", items });
+        const params = new URLSearchParams();
+        if (query.kind) params.set("kind", query.kind);
+        if (query.category) params.set("category", query.category);
+        const response = await fetch(`/api/audio-search/?${params}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Search request failed");
+        const data = await response.json();
+        if (!Array.isArray(data.items) || !Array.isArray(data.categories)) {
+          throw new Error("Invalid search response");
+        }
+        if (active) {
+          setCategories(data.categories);
+          setResult({ status: "loaded", ...data });
+        }
       } catch {
         if (active) setResult({ status: "error" });
       } finally {
@@ -66,29 +83,84 @@ export default function AudioCatalog() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [attempt]);
+  }, [query]);
 
-  function retry() {
+  function runSearch(nextQuery) {
     setResult({ status: "loading" });
-    setAttempt((value) => value + 1);
+    setQuery(nextQuery);
+  }
+
+  function changeKind(event) {
+    const nextKind = event.target.value;
+    setKind(nextKind);
+    const selectedCategory = categories.find((option) => option.code === category);
+    if (nextKind && selectedCategory && selectedCategory.kind !== nextKind) setCategory("");
+  }
+
+  function submitSearch(event) {
+    event.preventDefault();
+    runSearch({ kind, category });
+  }
+
+  function clearFilters() {
+    setKind("");
+    setCategory("");
+    runSearch({ kind: "", category: "" });
+  }
+
+  let resultMessage = "";
+  if (result.status === "loading") {
+    resultMessage = "音源を読み込んでいます。";
+  } else if (result.status === "loaded") {
+    if (result.items.length) {
+      resultMessage = `${result.items.length}件の音源`;
+    } else if (result.empty_reason === "no_matches") {
+      resultMessage = "条件に合う音源はありません。条件を変更するか、解除してください。";
+    } else {
+      resultMessage = "登録されている音源はありません。";
+    }
   }
 
   return (
     <section aria-labelledby="catalog-heading">
       <h2 id="catalog-heading">音源カタログ</h2>
-      {result.status === "loading" && <p role="status">音源を読み込んでいます。</p>}
+      <form className="search-form" onSubmit={submitSearch}>
+        <label>
+          音の種類
+          <select value={kind} onChange={changeKind}>
+            <option value="">すべての種類</option>
+            {Object.entries(kindLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          カテゴリー
+          <select value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">すべてのカテゴリー</option>
+            {categoryChoices.map((option) => (
+              <option key={option.code} value={option.code}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+        <div className="search-actions">
+          <button type="submit">検索</button>
+          <button type="button" className="secondary-button" onClick={clearFilters}>条件を解除</button>
+        </div>
+      </form>
+      <p className="search-status" role="status" aria-atomic="true">{resultMessage}</p>
       {result.status === "error" && (
         <>
           <p role="alert">音源を読み込めませんでした。</p>
-          <button type="button" onClick={retry}>音源を再読み込み</button>
+          <button type="button" onClick={() => runSearch({ ...query })}>音源を再読み込み</button>
         </>
       )}
-      {result.status === "loaded" && (
-        result.items.length ? (
-          <ul className="audio-list">
-            {result.items.map((item) => <AudioCard key={item.code} item={item} />)}
-          </ul>
-        ) : <p role="status">登録されている音源はありません。</p>
+      {result.status === "loaded" && result.items.length > 0 && (
+        <ul className="audio-list">
+          {result.items.map((item) => (
+            <AudioCard key={item.code} item={item} matchReason={result.match_reason} />
+          ))}
+        </ul>
       )}
     </section>
   );
