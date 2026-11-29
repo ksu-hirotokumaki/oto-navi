@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import AudioCatalog from "./AudioCatalog.jsx";
 import "./styles.css";
 
 const statusText = {
@@ -62,6 +63,7 @@ function App() {
   return (
     <main>
       <h1>おとなび</h1>
+      <AudioCatalog />
       <section aria-labelledby="heading">
         <h2 id="heading">ローカル動作確認</h2>
         <div role="status">

@@ -3,7 +3,7 @@
 対話型AIによるフリーBGM・効果音探索支援システムです。
 
 > [!IMPORTANT]
-> MVPの基本方針は2026-11-28に合意しました。最初の実装はローカルの接続確認画面です。音源、探索画面、対話は後続の段階で扱います。
+> MVPの基本方針は2026-11-28に合意しました。現在はローカルで音源候補8件の出典と利用条件を確認できます。次の段階で検索を扱います。
 
 ## 解決したい課題
 
@@ -70,6 +70,7 @@ Python 3.13とNode.js 22.12以降を用意します。以下はこのリポジ�
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements.txt
 .venv/bin/python backend/manage.py migrate
+.venv/bin/python backend/manage.py loaddata demo_audio
 .venv/bin/python backend/manage.py runserver 127.0.0.1:8000
 ```
 
@@ -81,7 +82,11 @@ npm ci
 npm run dev
 ```
 
-[ローカル動作確認画面](http://127.0.0.1:5173/)で「接続できました」と表示されれば、ReactからDjango APIを通してSQLiteに接続できています。APIの生の応答は [`GET /api/health/`](http://127.0.0.1:8000/api/health/) で確認でき、正常時は `{"status":"ok","database":"ok"}` を返します。Djangoを止めると画面でAPIの接続エラーを確認でき、Djangoを起動して「接続を再確認」を押すと復帰します。
+[ローカル画面](http://127.0.0.1:5173/)の「音源カタログ」にBGM4件と効果音4件が表示されます。各候補で公式配布ページ、制作者、ライセンス、公式規約、確認日、クレジット表記例を確認できます。公式情報の根拠が不足する候補は「利用条件は要確認」と理由を表示します。カードのデータは [`GET /api/audio-items/`](http://127.0.0.1:8000/api/audio-items/) で確認できます。
+
+`loaddata demo_audio` は同じ候補IDでデモ8件を読み込み直します。繰り返しても件数は増えません。同じIDのデモデータを編集していた場合は収録時の値に戻ります。
+
+画面下の「ローカル動作確認」で「接続できました」と表示されれば、ReactからDjango APIを通してSQLiteに接続できています。 [`GET /api/health/`](http://127.0.0.1:8000/api/health/) の正常応答は `{"status":"ok","database":"ok"}` です。
 
 この画面の起動にAPIキー、Ollama、音源は不要です。授業配布のOpenAI APIキーは、利用条件を確認したうえで実際にAPIが必要になった段階で扱います。
 
@@ -89,8 +94,9 @@ npm run dev
 
 ```sh
 .venv/bin/python backend/manage.py check
-.venv/bin/python backend/manage.py test otonavi
+.venv/bin/python backend/manage.py test catalog otonavi
 .venv/bin/python backend/manage.py migrate --check
+.venv/bin/python backend/manage.py makemigrations --check
 npm --prefix frontend run build
 ```
 
@@ -102,5 +108,5 @@ SQLiteファイルは `backend/db.sqlite3` に生成されます。開発サー�
 - 講義PDF 7点：この準備作業で参照可能であることを確認済み
 - 講義リポジトリ：資料、演習、コード、熊木さんの演習ブランチを確認済み
 - 要件・設計：MVP方針4点は合意済み。個別の受入条件と設計詳細は準備Issueで検討
-- プログラム：React・Django REST Framework・SQLiteのローカル動作確認
+- プログラム：React・Django REST Framework・SQLiteで音源メタデータと利用条件を表示。試聴は配布ファイルの取得・照合後に扱う
 - 教員招待：保留

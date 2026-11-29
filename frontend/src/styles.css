@@ -10,8 +10,8 @@ body {
 }
 
 main {
-  max-width: 34rem;
-  margin: clamp(2rem, 12vh, 6rem) auto 0;
+  max-width: 60rem;
+  margin: clamp(1.5rem, 6vh, 4rem) auto 0;
   padding: 0 1rem 2rem;
 }
 
@@ -26,6 +26,79 @@ section {
   border: 1px solid #c7dcd5;
   border-radius: 1rem;
   background: #fff;
+}
+
+section + section {
+  margin-top: 1rem;
+}
+
+.audio-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audio-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #c7dcd5;
+  border-radius: 0.625rem;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  margin: 0 0 0.25rem;
+  color: #43645b;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.audio-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.audio-card dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.audio-card dt {
+  color: #43645b;
+}
+
+.audio-card dd {
+  margin: 0;
+}
+
+.audio-card .credit-label,
+.audio-card .credit {
+  grid-column: 1 / -1;
+}
+
+.audio-card .credit-label {
+  margin-top: 0.35rem;
+}
+
+.audio-card a {
+  color: #17604a;
+  text-underline-offset: 0.2em;
+}
+
+.audio-card a:focus-visible {
+  outline: 2px solid #17604a;
+  outline-offset: 2px;
+}
+
+.review-note {
+  margin: 0.75rem 0 0;
+  color: #795225;
 }
 
 h2 {

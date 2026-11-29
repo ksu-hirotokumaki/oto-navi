@@ -132,6 +132,39 @@ erDiagram
 
 `AudioItem`とタグの多対多を正規化するか、少数データとしてJSON配列にするかは未決。検索と管理の簡単さを実測して決める。
 
+### M2の実装範囲（2026-11-29）
+
+```mermaid
+erDiagram
+    SOURCE ||--o{ AUDIO_ITEM : distributes
+    AUDIO_ITEM ||--o| LICENSE_EVIDENCE : documents
+    SOURCE {
+        string code PK
+        string name
+    }
+    AUDIO_ITEM {
+        string code PK
+        string source_id FK
+        string title
+        string creator
+        string kind
+        string source_url
+        boolean is_active
+    }
+    LICENSE_EVIDENCE {
+        string item_id PK, FK
+        string name
+        string license_url
+        string terms_url
+        date checked_at
+    }
+```
+
+- **講義で扱った内容**。第6回PDFのp.8〜20とORM演習を踏まえ、関連するデータを3表に分け、外部キーと制約をDjango ORMで定義してマイグレーションでSQLiteへ反映した。 [講義資料・演習対応表](course-materials-map.md)
+- **OtoNaviでの判断**。上のER図は実装済み部分を示す。候補ごとに現在表示する根拠は1件までとした。同じ配布元に別条件の素材が加わっても、素材ごとに確認日と根拠を保持できる。中間表で複数条件や履歴を管理する草案は、素材に複数条件が付く段階で再検討する。現在の構成では、共通の規約を更新する場合も、変更が及ぶ素材の根拠をそれぞれ確認する。
+- **データと表示の境界**。固定データには候補ID、公式名称、制作者、出典URL、規約URL、ライセンスURL、確認日を記録する。読み取り専用の `GET /api/audio-items/` は公開対象だけを候補ID順に返す。APIは保存された根拠の有無とURLの形式を確認し、必要な項目がそろった場合にクレジット例を組み立てる。公式ページの内容は調査時点の記録で、再確認に使えるように日付とリンクを表示する。 [候補と公式出典](research/demo-audio-candidates.md)
+- **外部公式資料**。一対一の関連、初期データの読み込み、スキーマ変更の管理についてDjango 5.2公式資料を2026-11-29に確認した。 [一対一の関連](https://docs.djangoproject.com/en/5.2/topics/db/examples/one_to_one/) · [fixture](https://docs.djangoproject.com/en/5.2/topics/db/fixtures/) · [マイグレーション](https://docs.djangoproject.com/en/5.2/topics/migrations/)
+
 ## 7. 検索・推薦の段階
 
 ### Level 0: 固定フィルター＋説明可能スコア（MVPの基準）
