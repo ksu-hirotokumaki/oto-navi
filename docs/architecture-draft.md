@@ -342,6 +342,17 @@ SQLiteの `SearchSession` は探索ID（UUID）、最後に確定した種類、
 - **講義の適用**。第5回に沿ってAC-05の例をテストで追えるようにした。第7回に沿い、検索条件に合う候補の抽出と比較記録を使う並び替えを分けた。 [講義資料・演習対応表](course-materials-map.md)
 - **外部公式資料**。Pythonの同順位でも順序を保つソートと、OtoLogicの公式BPMを2026-11-29に確認した。 [Python公式](https://docs.python.org/3.13/howto/sorting.html#sort-stability-and-complex-sorts) · [OtoLogic公式配布ページ](https://otologic.jp/free/bgm/wood_mallet01.html)
 
+### 木琴BGMの試聴後の会話（2026-11-29）
+
+最初の検証は了承を得た木琴BGMの例を使用する。`POST /api/search-sessions/{uuid}/listening-feedback/` で感想のID、探索の版番号、感想（1〜200文字）を送る。JSONの入力項目を検証してから、UseCaseが現在の探索の版を照合し、感想と判定をSQLiteに保存する。同じIDと内容で再送した場合は既存の記録を返し、古い版からの新規記録や同じIDで異なる内容は409を返す。探索を取得すると最新20件の感想と定型の返答が時系列で返る。
+
+種類・カテゴリーを維持し、確認済みBPMを持つ木琴BGM2件を試聴できる場合に、テンポの優先方向を反映する。「もう少しゆっくり」では84、95 BPMの順となる。定型の言い回し全体を照合し、否定や複数の要望が混じる感想は順位を保って履歴に残す。種類・カテゴリーを手動で変えると会話による調整の適用を終える。同じ探索では過去の履歴を参照できる。A/Bの記録とテンポ指定が重なった場合は、新しい適用可能なテンポ指定か、その後に保存したA/B記録を使う。利用条件の根拠は現在のカタログから取得する。
+
+短いルールは一貫して再現でき、今回の例を追加費用なしで通せる。表現を限定するため、対応できる入力の幅は狭い。ローカルモデルに言い換えの解釈を任せる案は幅を広げられる可能性があり、否定を含む入力での誤認識、待ち時間、提案の検証が必要になる。モデルの追加判断と、短さ・硬さの異なる効果音を使う受入例は後続の検討事項とする。[最初の検証のIssue #24](https://github.com/ksu-hirotokumaki/oto-navi/issues/24)
+
+- **講義の適用**。第5回p.18、27〜30の手順に沿い、FR-06・AC-04の最初の例をIssueとテストで追えるようにした。第7回p.3〜8に沿い、通信、入力検証、探索の版チェックと保存、順位計算に責務を分けた。[講義資料・演習対応表](course-materials-map.md)
+- **外部公式資料（2026-11-29確認）**。Djangoの `atomic()` で版の照合と保存を一つのトランザクションにする。WCAG 2.2の達成基準4.1.3を参照し、候補件数と順位の理由を通知領域に出す。BPMはOtoLogicの個別の曲情報を使う。[Django公式](https://docs.djangoproject.com/en/5.2/topics/db/transactions/#controlling-transactions-explicitly) · [W3Cの達成基準4.1.3の解説](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) · [OtoLogic公式配布ページ](https://otologic.jp/free/bgm/wood_mallet01.html)
+
 ## 11. セキュリティ・プライバシー
 
 - MVPはlocalhostに限定し、CORSを広く開けない

@@ -111,3 +111,21 @@ class ComparisonFeedback(models.Model):
                 name="comparison_has_choice_and_reason",
             ),
         ]
+
+
+class ListeningFeedback(models.Model):
+    class Outcome(models.TextChoices):
+        SLOWER = "slower", "ゆっくり"
+        FASTER = "faster", "速め"
+        UNSUPPORTED = "unsupported", "未対応"
+        UNAVAILABLE = "unavailable", "比較できない"
+
+    id = models.UUIDField(primary_key=True, editable=False)
+    session = models.ForeignKey(SearchSession, on_delete=models.CASCADE, related_name="listening_feedback")
+    revision = models.PositiveIntegerField()
+    text = models.CharField(max_length=200)
+    outcome = models.CharField(max_length=16, choices=Outcome.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

@@ -19,7 +19,7 @@ function ComparisonSound({ item, side, preview, togglePreview }) {
 }
 
 export default function AudioComparison({
-  items, session, latestComparison, preview, togglePreview, stopPreview, applyComparison,
+  items, session, latestComparison, listeningRanking, preview, togglePreview, stopPreview, applyComparison,
 }) {
   const playable = items.filter((item) => item.preview_url);
   const choices = playable.filter((item) =>
@@ -124,6 +124,7 @@ export default function AudioComparison({
 
   if (!saved && !left) return null;
   const selected = saved?.winner === "a" ? saved.left : saved?.right;
+  const canApply = !listeningRanking || saved?.id !== latestComparison?.id;
 
   return (
     <section className="audio-comparison" aria-labelledby="comparison-heading">
@@ -181,9 +182,11 @@ export default function AudioComparison({
           <h4>最後の比較記録</h4>
           <p>{saved.winner.toUpperCase()}　{selected.title}</p>
           <p className="saved-reason">{saved.reason}</p>
-          <button type="button" className="rerank-button" onClick={applyComparison} disabled={saving}>
-            選んだ理由で再検索
-          </button>
+          {canApply ? (
+            <button type="button" className="rerank-button" onClick={applyComparison} disabled={saving}>
+              選んだ理由で再検索
+            </button>
+          ) : <p>この比較のあとに送った感想が、現在の順位に反映されています。</p>}
         </div>
       )}
     </section>

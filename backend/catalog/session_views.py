@@ -14,13 +14,16 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .comparisons import latest_comparison, record_comparison
+from .listening import latest_tempo_feedback, rank_by_tempo, record_listening_feedback
 from .models import SearchSession
 from .recommendations import rank_with_feedback
 from .serializers import (
     ComparisonInputSerializer,
+    ListeningFeedbackInputSerializer,
     SearchSessionCreateSerializer,
     SearchSessionUpdateSerializer,
     serialize_comparison,
+    serialize_listening_feedback,
     serialize_search_results,
 )
 from .session_use_cases import SearchSessionConflict, load_search, refine_search, start_search
@@ -29,7 +32,13 @@ from .session_use_cases import SearchSessionConflict, load_search, refine_search
 def search_session_payload(session, results):
     comparison = latest_comparison(session)
     items, match_reason, empty_reason = results
-    ranked, feedback_ranking = rank_with_feedback(items, comparison)
+    tempo_feedback = latest_tempo_feedback(session, comparison)
+    listening_ranking = feedback_ranking = None
+    if tempo_feedback is not None:
+        ranked, listening_ranking = rank_by_tempo(items, tempo_feedback)
+    else:
+        ranked, feedback_ranking = rank_with_feedback(items, comparison)
+    history = list(session.listening_feedback.all()[:20])
     return {
         "session": {
             "id": str(session.pk),
@@ -39,6 +48,8 @@ def search_session_payload(session, results):
         },
         "latest_comparison": serialize_comparison(comparison),
         "feedback_ranking": feedback_ranking,
+        "listening_ranking": listening_ranking,
+        "listening_history": [serialize_listening_feedback(entry) for entry in reversed(history)],
         **serialize_search_results((ranked, match_reason, empty_reason)),
     }
 
@@ -114,5 +125,29 @@ def search_session_comparisons(request, session_id):
         return conflict_response()
     return Response(
         serialize_comparison(comparison),
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+    )
+
+
+@never_cache
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@parser_classes([JSONParser])
+@csrf_protect
+def search_session_listening_feedback(request, session_id):
+    session = get_object_or_404(SearchSession, pk=session_id)
+    serializer = ListeningFeedbackInputSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    try:
+        entry, created = record_listening_feedback(session, **serializer.validated_data)
+    except SearchSessionConflict:
+        return conflict_response()
+    session.refresh_from_db()
+    return Response(
+        {
+            **search_session_payload(session, load_search(session)),
+            "submitted_feedback": serialize_listening_feedback(entry),
+        },
         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
     )

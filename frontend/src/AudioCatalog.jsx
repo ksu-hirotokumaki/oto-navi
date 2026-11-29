@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import AudioComparison from "./AudioComparison.jsx";
-import { clarifySearch, loadSearch, rememberSearch, savedSearchId, saveSearch } from "./searchApi.js";
+import ListeningConversation from "./ListeningConversation.jsx";
+import {
+  clarifySearch, loadSearch, rememberSearch, savedSearchId, saveListeningFeedback, saveSearch,
+} from "./searchApi.js";
 import useAudioPreview from "./useAudioPreview.js";
 
 const kindLabels = { bgm: "BGM", sfx: "効果音" };
@@ -74,6 +77,7 @@ export default function AudioCatalog() {
   const [kind, setKind] = useState("");
   const [category, setCategory] = useState("");
   const [preference, setPreference] = useState("");
+  const [listeningText, setListeningText] = useState("");
   const [job, setJob] = useState(() => ({ type: "load", id: savedSearchId() }));
   const questionHeading = useRef(null);
   const searchButton = useRef(null);
@@ -106,14 +110,28 @@ export default function AudioCatalog() {
           filters = decision.filters;
           notice = decision.notice;
         }
-        const data = job.type === "load"
-          ? await loadSearch(job.id, signal)
-          : await saveSearch({ ...job, filters }, signal);
+        let data;
+        if (job.type === "load") {
+          data = await loadSearch(job.id, signal);
+        } else if (job.type === "listen") {
+          data = await saveListeningFeedback(job.id, {
+            id: job.feedbackId, revision: job.session.revision, text: job.text,
+          }, signal);
+          const reply = data.submitted_feedback.reply;
+          if (!data.listening_ranking?.message.endsWith(reply)) notice = reply;
+        } else {
+          data = await saveSearch({ ...job, filters }, signal);
+        }
         if (active) {
           rememberSearch(data.session?.id);
           setKind(data.session?.kind ?? "");
           setCategory(data.session?.category ?? "");
           setPreference("");
+          const filtersChanged = (job.type === "save" || job.type === "clarify")
+            && data.session?.revision !== job.session?.revision;
+          if (job.type === "listen" || data.session?.id !== job.id || filtersChanged) {
+            setListeningText("");
+          }
           setResult({ status: "loaded", ...data, notice });
         }
       } catch (error) {
@@ -148,7 +166,7 @@ export default function AudioCatalog() {
 
   function runSearch(filters, { text = "", notice = "" } = {}) {
     const session = result.session;
-    const retryingCreate = job.type !== "load" && !job.session
+    const retryingCreate = (job.type === "clarify" || job.type === "save") && !job.session
       && job.filters.kind === filters.kind && job.filters.category === filters.category
       && job.preference === text;
     const id = session?.id ?? (retryingCreate ? job.id : window.crypto.randomUUID());
@@ -192,10 +210,27 @@ export default function AudioCatalog() {
     resultStatus.current?.focus();
   }
 
+  function submitListeningFeedback(event) {
+    event.preventDefault();
+    const session = result.session;
+    const text = listeningText.trim();
+    if (!canSearch || !session || !text) return;
+    const retrying = result.status === "error" && job.type === "listen" && job.id === session.id
+      && job.session.revision === session.revision && job.text === text;
+    run({
+      type: "listen", id: session.id, session, text,
+      feedbackId: retrying ? job.feedbackId : window.crypto.randomUUID(),
+    });
+    resultStatus.current?.focus();
+  }
+
   const restoreRequired = result.errorStatus === 409 || result.errorStatus === 404;
+  const listeningFailed = result.status === "error" && job.type === "listen";
+  const ranking = result.listening_ranking ?? result.feedback_ranking;
+  const listeningHistory = result.listening_history ?? [];
   let resultMessage = "";
   if (pending) {
-    resultMessage = "音源を読み込んでいます。";
+    resultMessage = job.type === "listen" ? "感想を保存しています。" : "音源を読み込んでいます。";
   } else if (question) {
     resultMessage = "確認する項目が1つあります。";
   } else if (result.status === "loaded") {
@@ -266,8 +301,8 @@ export default function AudioCatalog() {
         {result.status === "loaded" && result.notice && (
           <span className="search-notice">{result.notice}</span>
         )}
-        {result.status === "loaded" && result.feedback_ranking && (
-          <span className="search-notice">{result.feedback_ranking.message}</span>
+        {result.status === "loaded" && ranking && (
+          <span className="search-notice">{ranking.message}</span>
         )}
       </p>
       {question && (
@@ -290,27 +325,16 @@ export default function AudioCatalog() {
           <p role="alert">
             {restoreRequired
               ? "探索条件が変わりました。保存済みの条件を読み直してください。"
-              : "音源を読み込めませんでした。"}
+              : listeningFailed ? "感想を送信できませんでした。" : "音源を読み込めませんでした。"}
           </p>
           <button
             type="button"
             onClick={() => run(restoreRequired ? { type: "load", id: job.id } : { ...job })}
           >
-            {restoreRequired ? "保存済みの条件を読み込む" : "音源を再読み込み"}
+            {restoreRequired ? "保存済みの条件を読み込む"
+              : listeningFailed ? "感想の送信を再試行" : "音源を再読み込み"}
           </button>
         </>
-      )}
-      {result.status === "loaded" && result.session && (
-        <AudioComparison
-          key={`${result.session.id}:${result.session.revision}`}
-          items={result.items}
-          session={result.session}
-          latestComparison={result.latest_comparison}
-          preview={preview}
-          togglePreview={togglePreview}
-          stopPreview={stopPreview}
-          applyComparison={applyComparison}
-        />
       )}
       {result.items?.length > 0 && (
         <ul className="audio-list">
@@ -319,12 +343,34 @@ export default function AudioCatalog() {
               key={item.code}
               item={item}
               matchReason={result.match_reason}
-              feedbackReason={result.feedback_ranking?.reasons?.[item.code]}
+              feedbackReason={ranking?.reasons?.[item.code]}
               preview={preview?.code === item.code ? preview : null}
               togglePreview={togglePreview}
             />
           ))}
         </ul>
+      )}
+      {result.session && (listeningHistory.length > 0 || result.items.some((item) => item.preview_url)) && (
+        <ListeningConversation
+          history={listeningHistory}
+          text={listeningText}
+          setText={setListeningText}
+          canSend={canSearch && !restoreRequired}
+          submit={submitListeningFeedback}
+        />
+      )}
+      {result.status === "loaded" && result.session && (
+        <AudioComparison
+          key={`${result.session.id}:${result.session.revision}`}
+          items={result.items}
+          session={result.session}
+          latestComparison={result.latest_comparison}
+          listeningRanking={Boolean(result.listening_ranking)}
+          preview={preview}
+          togglePreview={togglePreview}
+          stopPreview={stopPreview}
+          applyComparison={applyComparison}
+        />
       )}
     </section>
   );
