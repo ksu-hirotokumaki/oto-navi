@@ -13,10 +13,13 @@ from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from .comparisons import latest_comparison, record_comparison
 from .models import SearchSession
 from .serializers import (
+    ComparisonInputSerializer,
     SearchSessionCreateSerializer,
     SearchSessionUpdateSerializer,
+    serialize_comparison,
     serialize_search_results,
 )
 from .session_use_cases import SearchSessionConflict, load_search, refine_search, start_search
@@ -30,6 +33,7 @@ def search_session_payload(session, results):
             "category": session.category,
             "revision": session.revision,
         },
+        "latest_comparison": serialize_comparison(latest_comparison(session)),
         **serialize_search_results(results),
     }
 
@@ -85,3 +89,25 @@ def search_session_detail(request, session_id):
     except SearchSessionConflict:
         return conflict_response()
     return Response(search_session_payload(session, results))
+
+
+@never_cache
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@parser_classes([JSONParser])
+@csrf_protect
+def search_session_comparisons(request, session_id):
+    session = get_object_or_404(SearchSession, pk=session_id)
+    serializer = ComparisonInputSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    try:
+        comparison, created = record_comparison(session, **serializer.validated_data)
+    except ValidationError as error:
+        return Response(error.message_dict, status=status.HTTP_400_BAD_REQUEST)
+    except SearchSessionConflict:
+        return conflict_response()
+    return Response(
+        serialize_comparison(comparison),
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+    )

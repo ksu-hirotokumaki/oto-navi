@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import AudioComparison from "./AudioComparison.jsx";
 import { clarifySearch, loadSearch, rememberSearch, savedSearchId, saveSearch } from "./searchApi.js";
 import useAudioPreview from "./useAudioPreview.js";
 
@@ -287,6 +288,17 @@ export default function AudioCatalog() {
             {restoreRequired ? "保存済みの条件を読み込む" : "音源を再読み込み"}
           </button>
         </>
+      )}
+      {result.status === "loaded" && result.session && (
+        <AudioComparison
+          key={`${result.session.id}:${result.session.revision}`}
+          items={result.items}
+          session={result.session}
+          latestComparison={result.latest_comparison}
+          preview={preview}
+          togglePreview={togglePreview}
+          stopPreview={stopPreview}
+        />
       )}
       {result.items?.length > 0 && (
         <ul className="audio-list">

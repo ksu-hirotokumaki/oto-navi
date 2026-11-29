@@ -1,19 +1,10 @@
-from django.core.exceptions import ValidationError
 from django.urls import reverse
 from rest_framework import serializers
 
-from .local_audio import is_original_demo, local_audio_file
-from .models import AudioCategory, AudioItem, validate_evidence_url
+from .license import audio_license, safe_public_url
+from .local_audio import local_audio_file
+from .models import AudioCategory, AudioItem, ComparisonFeedback
 from .search import search_categories, validate_search_combination
-
-
-def safe_public_url(value):
-    try:
-        validate_evidence_url(value)
-    except ValidationError:
-        # Imported data may bypass Django's model validators.
-        return None
-    return value
 
 
 class AudioItemSerializer(serializers.ModelSerializer):
@@ -29,46 +20,7 @@ class AudioItemSerializer(serializers.ModelSerializer):
         return safe_public_url(item.source_url)
 
     def get_license(self, item):
-        if is_original_demo(item) and self.get_source_url(item) and item.creator.strip():
-            return {
-                "status": "demo_only",
-                "reason": "この授業デモ用に合成しました。外部利用の条件は要確認です。",
-            }
-
-        evidence = getattr(item, "license_evidence", None)
-        if evidence is None:
-            return {
-                "status": "needs_review",
-                "reason": "利用条件の確認記録がありません。",
-            }
-
-        terms_url = safe_public_url(evidence.terms_url)
-        license_url = safe_public_url(evidence.license_url)
-        if not all(
-            (
-                self.get_source_url(item),
-                item.source.name.strip(),
-                item.title.strip(),
-                item.creator.strip(),
-                evidence.name.strip(),
-                terms_url,
-                license_url,
-                evidence.checked_at,
-            )
-        ):
-            return {
-                "status": "needs_review",
-                "reason": "出典または利用条件の根拠が不足しています。",
-            }
-
-        return {
-            "status": "verified",
-            "name": evidence.name,
-            "license_url": license_url,
-            "terms_url": terms_url,
-            "checked_at": evidence.checked_at.isoformat(),
-            "credit": f"「{item.title}」／{item.creator}／{evidence.name}",
-        }
+        return audio_license(item)
 
 
 class AudioSearchQuerySerializer(serializers.Serializer):
@@ -135,3 +87,29 @@ class SearchSessionUpdateSerializer(SearchFilterInputSerializer):
 
 class SearchClarificationSerializer(SearchFilterInputSerializer):
     preference = serializers.CharField(required=False, allow_blank=True, max_length=200)
+
+
+class ComparisonInputSerializer(serializers.Serializer):
+    id = serializers.UUIDField(source="comparison_id")
+    revision = serializers.IntegerField(min_value=1, max_value=2**31 - 1)
+    left_id = serializers.SlugField(max_length=32)
+    right_id = serializers.SlugField(max_length=32)
+    winner = serializers.ChoiceField(choices=ComparisonFeedback.Winner.choices)
+    reason = serializers.CharField(max_length=200)
+
+    def validate(self, attrs):
+        if attrs["left_id"] == attrs["right_id"]:
+            raise serializers.ValidationError({"pair": "異なる音源を2件選んでください。"})
+        return attrs
+
+
+def serialize_comparison(comparison):
+    if comparison is None:
+        return None
+    return {
+        "id": str(comparison.pk),
+        "left": {"code": comparison.left_item_id, "title": comparison.left_item.title},
+        "right": {"code": comparison.right_item_id, "title": comparison.right_item.title},
+        "winner": comparison.winner,
+        "reason": comparison.reason,
+    }
