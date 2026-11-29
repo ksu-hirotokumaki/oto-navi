@@ -10,7 +10,7 @@ from .models import AudioItem, LicenseEvidence
 
 
 class AudioPreviewTests(APITestCase):
-    fixtures = ["demo_audio"]
+    fixtures = ["demo_audio", "demo_button_audio"]
 
     def setUp(self):
         self.directory = Path(self.enterContext(TemporaryDirectory()))
@@ -75,3 +75,41 @@ class AudioPreviewTests(APITestCase):
             self.client.post(self.preview_url("B01")).status_code,
             status.HTTP_405_METHOD_NOT_ALLOWED,
         )
+
+    def test_original_demo_has_distinct_ids_and_only_allows_demo_preview(self):
+        samples = {"S05": b"dry fixture", "S06": b"reflected fixture"}
+        for code, data in samples.items():
+            (self.directory / f"{code}.wav").write_bytes(data)
+
+        response = self.client.get(reverse("audio_search"), {"kind": "sfx", "category": "button"})
+        items = {item["code"]: item for item in response.json()["items"]}
+
+        self.assertEqual(list(items), ["S03", "S04", "S05", "S06"])
+        self.assertEqual(items["S03"]["license"]["status"], "verified")
+        self.assertIsNone(items["S03"]["preview_url"])
+        for code, data in samples.items():
+            with self.subTest(code=code):
+                item = items[code]
+                self.assertEqual(item["source"], "OtoNavi")
+                self.assertEqual(item["license"]["status"], "demo_only")
+                self.assertNotIn("license_url", item["license"])
+                self.assertIn("外部利用の条件は要確認", item["license"]["reason"])
+                self.assertEqual(item["preview_url"], self.preview_url(code))
+
+                preview = self.client.get(self.preview_url(code))
+                self.assertEqual(preview.status_code, status.HTTP_200_OK)
+                self.assertEqual(preview["Content-Type"], "audio/wav")
+                self.assertEqual(b"".join(preview.streaming_content), data)
+
+    def test_original_demo_missing_file_or_provenance_is_not_served(self):
+        (self.directory / "S05.wav").write_bytes(b"demo file")
+        AudioItem.objects.filter(pk="S05").update(creator="")
+
+        items = self.catalog_items()
+        self.assertEqual(items["S05"]["license"]["status"], "needs_review")
+        self.assertIsNone(items["S05"]["preview_url"])
+        self.assertIsNone(items["S06"]["preview_url"])
+        for code in ("S05", "S06"):
+            self.assertEqual(
+                self.client.get(self.preview_url(code)).status_code, status.HTTP_404_NOT_FOUND
+            )
