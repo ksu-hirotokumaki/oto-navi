@@ -51,7 +51,8 @@ section + section {
 .search-form select,
 .search-form input,
 .comparison-options select,
-.comparison-reason textarea {
+.comparison-reason textarea,
+.listening-feedback textarea {
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
@@ -92,8 +93,35 @@ section + section {
 }
 
 .audio-comparison {
-  margin: 0 0 1rem;
+  margin: 1rem 0 0;
   background: #f2f7f5;
+}
+
+.listening-conversation {
+  margin-top: 1rem;
+}
+
+.listening-conversation h3 {
+  margin: 0 0 0.75rem;
+}
+
+.listening-history {
+  overflow-wrap: anywhere;
+  padding-inline-start: 1.5rem;
+}
+
+.listening-feedback {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.listening-feedback textarea {
+  resize: vertical;
+}
+
+#listening-example {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.875rem;
 }
 
 .audio-comparison h3,
@@ -302,7 +330,8 @@ button:disabled {
   cursor: wait;
 }
 
-.search-actions button[aria-disabled="true"] {
+.search-actions button[aria-disabled="true"],
+.listening-conversation button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
 }

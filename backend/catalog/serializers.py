@@ -2,6 +2,7 @@ from django.urls import reverse
 from rest_framework import serializers
 
 from .license import audio_license, safe_public_url
+from .listening import REPLIES
 from .local_audio import local_audio_file
 from .models import AudioCategory, AudioItem, ComparisonFeedback
 from .search import search_categories, validate_search_combination
@@ -113,3 +114,23 @@ def serialize_comparison(comparison):
         "winner": comparison.winner,
         "reason": comparison.reason,
     }
+
+
+class ListeningFeedbackInputSerializer(serializers.Serializer):
+    id = serializers.UUIDField(source="feedback_id")
+    revision = serializers.IntegerField(min_value=1, max_value=2**31 - 1)
+    text = serializers.CharField(max_length=200)
+
+    def validate(self, attrs):
+        unknown = set(self.initial_data) - self.fields.keys()
+        if unknown:
+            raise serializers.ValidationError(
+                {field: "未対応の項目です。" for field in sorted(unknown)}
+            )
+        if not isinstance(self.initial_data["text"], str):
+            raise serializers.ValidationError({"text": "感想を文字で入力してください。"})
+        return attrs
+
+
+def serialize_listening_feedback(entry):
+    return {"id": str(entry.pk), "text": entry.text, "reply": REPLIES[entry.outcome]}

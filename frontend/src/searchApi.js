@@ -68,6 +68,10 @@ export function saveComparison(sessionId, feedback, signal) {
   return request(`${sessionUrl(sessionId)}comparisons/`, signal, "POST", feedback);
 }
 
+export function saveListeningFeedback(sessionId, feedback, signal) {
+  return requestSearch(`${sessionUrl(sessionId)}listening-feedback/`, signal, "POST", feedback);
+}
+
 export function saveSearch({ id, session, filters }, signal) {
   if (!session) {
     return requestSearch("/api/search-sessions/", signal, "POST", { id, ...filters });
