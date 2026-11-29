@@ -1,6 +1,8 @@
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 from rest_framework import serializers
 
+from .local_audio import local_audio_path
 from .models import AudioCategory, AudioItem, validate_evidence_url
 from .search import search_categories, validate_search_combination
 
@@ -78,9 +80,17 @@ class AudioSearchQuerySerializer(serializers.Serializer):
 
 class AudioSearchItemSerializer(AudioItemSerializer):
     category_label = serializers.CharField(source="get_category_display", read_only=True)
+    preview_url = serializers.SerializerMethodField()
 
     class Meta(AudioItemSerializer.Meta):
-        fields = [*AudioItemSerializer.Meta.fields, "category", "category_label"]
+        fields = [
+            *AudioItemSerializer.Meta.fields, "category", "category_label", "preview_url",
+        ]
+
+    def get_preview_url(self, item):
+        if local_audio_path(item, self.get_license(item)["status"]):
+            return reverse("audio_preview", kwargs={"code": item.code})
+        return None
 
 
 def serialize_search_results(results):
