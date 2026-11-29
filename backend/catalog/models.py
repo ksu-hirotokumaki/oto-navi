@@ -83,3 +83,31 @@ class SearchSession(models.Model):
     kind = models.CharField(max_length=3, choices=AudioItem.Kind.choices, blank=True)
     category = models.CharField(max_length=16, choices=AudioCategory.choices, blank=True)
     revision = models.PositiveIntegerField(default=1)
+
+
+class ComparisonFeedback(models.Model):
+    class Winner(models.TextChoices):
+        LEFT = "a", "A"
+        RIGHT = "b", "B"
+
+    id = models.UUIDField(primary_key=True, editable=False)
+    session = models.ForeignKey(SearchSession, on_delete=models.CASCADE, related_name="comparisons")
+    revision = models.PositiveIntegerField()
+    left_item = models.ForeignKey(AudioItem, on_delete=models.PROTECT, related_name="+")
+    right_item = models.ForeignKey(AudioItem, on_delete=models.PROTECT, related_name="+")
+    winner = models.CharField(max_length=1, choices=Winner.choices)
+    reason = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(left_item=models.F("right_item")),
+                name="comparison_distinct_items",
+            ),
+            models.CheckConstraint(
+                condition=Q(winner__in=["a", "b"]) & ~Q(reason=""),
+                name="comparison_has_choice_and_reason",
+            ),
+        ]

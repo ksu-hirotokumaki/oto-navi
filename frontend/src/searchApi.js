@@ -64,6 +64,10 @@ export function clarifySearch(filters, preference, signal) {
   return request("/api/search-clarification/", signal, "POST", { ...filters, preference });
 }
 
+export function saveComparison(sessionId, feedback, signal) {
+  return request(`${sessionUrl(sessionId)}comparisons/`, signal, "POST", feedback);
+}
+
 export function saveSearch({ id, session, filters }, signal) {
   if (!session) {
     return requestSearch("/api/search-sessions/", signal, "POST", { id, ...filters });

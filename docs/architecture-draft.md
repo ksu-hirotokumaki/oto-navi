@@ -284,7 +284,7 @@ W3C WCAG 2.2のうち、Audio Control、Keyboard、No Keyboard Trap、Contrast�
 
 ## 10. API契約候補
 
-次の表は全体の案。M4で実装した範囲は表の後に記載する。
+次の表は全体の案。実装済みの範囲は表の後に記載する。
 
 | 操作 | 候補 | 用途 |
 | --- | --- | --- |
@@ -318,6 +318,14 @@ SQLiteの `SearchSession` は探索ID（UUID）、最後に確定した種類、
 
 - **講義の適用**。第7回の責務分離に沿って、ViewがHTTP、Serializerが入力形式、UseCaseが保存済み条件との合成・検索・保存、Search Serviceが候補の抽出と理由を担当する。検索成功後に、読んだ版と一致する行だけを1回の更新で書き換える。競合したときは新しい条件を読み直せる。 [講義資料・演習対応表](course-materials-map.md)
 - **外部公式資料**。Djangoの条件付き更新、CSRF対策、タブ単位のブラウザ保存を2026-11-29に確認した。探索APIはローカル利用を前提とする。Djangoがブラウザからの書き込みを同一オリジンとして検証できるよう、Viteの転送でブラウザが接続したホスト名とポートを維持する。 [Djangoの更新](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update) · [DjangoのCSRF対策](https://docs.djangoproject.com/en/5.2/howto/csrf/) · [MDNのsessionStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage)
+
+### M7のA/B比較と記録（2026-11-29）
+
+- 検索結果にある試聴可能な同じ種類の2件を選ぶ。再生処理は通常の候補カードと共有し、AとBの切り替えで片方を止める。選択はキーボードで操作できるラジオボタン、理由は必須で200文字以内。再読み込み時はその探索の最後の記録を表示する。
+- `POST /api/search-sessions/{uuid}/comparisons/` は比較ID、探索の版番号、候補ID2件、A/Bの選択、理由を受け取る。最初の保存は201。同じID・内容での再送は保存済みの記録を200で返す。条件に合わない音源は400、古い版からの新しい保存は409。探索を再取得すると `latest_comparison` から直近の記録を確認できる。
+- ブラウザだけに下書きを置く案は実装量が少ない。今回の目的は選んだ結果を後続の再推薦にも使えるようにすることなので、`ComparisonFeedback` を探索に関連付けてSQLiteへ保存した。検索条件と別に保存するため、理由を記録した状態を再読み込みで確かめられる。候補順位への反映は後続で設計する。
+- **講義の適用**。第7回に沿い、入力検証、現在の探索と候補の照合、保存を分けた。採用候補や利用条件の判定は既存の検索と試聴で使う処理を共用する。 [講義資料・演習対応表](course-materials-map.md)
+- **外部公式資料**。Djangoのトランザクションと、A/Bの片方を選ぶHTMLのラジオボタンを2026-11-29に確認した。SQLiteでは探索の版の照合から記録までを一つのトランザクションにする。 [Django](https://docs.djangoproject.com/en/5.2/topics/db/transactions/#controlling-transactions-explicitly) · [MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/radio)
 
 ## 11. セキュリティ・プライバシー
 
