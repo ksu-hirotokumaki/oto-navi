@@ -296,6 +296,13 @@ W3C WCAG 2.2のうち、Audio Control、Keyboard、No Keyboard Trap、Contrast�
 
 会話を既存講義Agent `execute`へ統合する案もある。OtoNavi固有の状態が多いため、`search-session`を明示する方が契約を説明しやすいが、既存資産の再利用性と比較して決める。
 
+### M6のローカル試聴（2026-11-29）
+
+- 外部サイトで再生する案はファイルを配備する手間が少ないが、通信や配布元の稼働状況に依存する。ローカル試聴では、照合済みのBGM2件をデモ機に配置し、Djangoのバイナリー配信を使う。音声のファイルと配布元の利用条件を、検索結果上で同じ候補IDに対応付けた。 [音源照合](research/demo-audio-candidates.md#正式配布ファイルの照合)
+- 検索結果の `preview_url` は確認済みの候補・利用根拠・配置ファイルがそろった場合に返す。 `GET /api/audio-items/{code}/preview/` も同じ条件を確認する。条件が欠ける場合は候補カードに未配置の状態を表示し、読み込みに失敗した場合は再生操作の近くに案内を表示する。
+- **講義の適用**。第7回に沿って、音源の配信可否と再生・停止の画面操作を分けた。ワイヤーフレームのキーボード操作と同時再生なしを実装した。 [講義資料・演習対応表](course-materials-map.md) · [ワイヤーフレーム](mvp-wireframe.md)
+- **外部資料**。2026-11-29にDjangoの `FileResponse`、再生開始結果を受け取るHTMLメディアAPI、キーボード操作の基準を確認した。 [Django](https://docs.djangoproject.com/en/5.2/ref/request-response/#fileresponse-objects) · [MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/play) · [W3C](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html)
+
 ### M4で実装した探索状態（2026-11-29）
 
 SQLiteの `SearchSession` は探索ID（UUID）、最後に確定した種類、カテゴリー、更新番号を持つ。ブラウザは `sessionStorage` にIDだけを持つ。同じタブの再読み込み時にIDで条件を復元し、その条件で現在の候補を検索する。ブラウザだけに条件を持つ案は実装量が少ない。今回は後続の対話からも同じ状態を使えるように、条件をサーバー側で管理する案を選んだ。保存は最新条件に絞り、過去の候補一覧や会話履歴は後続で扱う。

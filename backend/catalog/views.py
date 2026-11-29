@@ -1,5 +1,8 @@
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from django.views.decorators.http import require_safe
 from rest_framework.decorators import (
     api_view,
     authentication_classes,
@@ -11,6 +14,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .clarification import plan_search
+from .local_audio import local_audio_path
 from .search import active_audio_items, search_audio_items
 from .serializers import (
     AudioItemSerializer,
@@ -49,3 +53,18 @@ def search_clarification(request):
     serializer = SearchClarificationSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     return Response(plan_search(**serializer.validated_data))
+
+
+@never_cache
+@require_safe
+def audio_preview(_request, code):
+    item = get_object_or_404(active_audio_items(), pk=code)
+    license_status = AudioItemSerializer().get_license(item)["status"]
+    path = local_audio_path(item, license_status)
+    if path is None:
+        raise Http404
+    try:
+        audio_file = path.open("rb")
+    except (FileNotFoundError, PermissionError) as error:
+        raise Http404 from error
+    return FileResponse(audio_file, content_type="audio/mpeg")

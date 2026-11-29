@@ -5,6 +5,7 @@ from django.core.management.utils import get_random_secret_key
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+DEMO_AUDIO_DIRECTORY = BASE_DIR / "demo-audio"
 
 # The default key is appropriate for the local bootstrap, which has no logins.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or get_random_secret_key()

@@ -1,15 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { clarifySearch, loadSearch, rememberSearch, savedSearchId, saveSearch } from "./searchApi.js";
+import useAudioPreview from "./useAudioPreview.js";
 
 const kindLabels = { bgm: "BGM", sfx: "効果音" };
 
-function AudioCard({ item, matchReason }) {
+function AudioCard({ item, matchReason, preview, togglePreview }) {
   const { license } = item;
+  const active = preview?.status === "loading" || preview?.status === "playing";
+  const label = active ? "停止" : "再生";
   return (
     <li className="audio-card">
       <p className="kind">{[kindLabels[item.kind], item.category_label].filter(Boolean).join(" · ")}</p>
       <h3>{item.title}</h3>
       {matchReason && <p className="match-reason">{matchReason.label}</p>}
+      <div className="audio-preview">
+        {item.preview_url ? (
+          <>
+            <button type="button" aria-label={`${item.title}を${label}`} onClick={() => togglePreview(item)}>
+              {label}
+            </button>
+            <p className="preview-status" role="status">
+              {preview?.status === "loading" && "音源を読み込んでいます。"}
+              {preview?.status === "playing" && "再生中"}
+              {preview?.status === "error" && preview.message}
+            </p>
+          </>
+        ) : <p>ローカル試聴の準備中</p>}
+      </div>
       <dl>
         <dt>配布元</dt>
         <dd>
@@ -49,6 +66,7 @@ export default function AudioCatalog() {
   const [job, setJob] = useState(() => ({ type: "load", id: savedSearchId() }));
   const questionHeading = useRef(null);
   const searchButton = useRef(null);
+  const { preview, togglePreview, stopPreview } = useAudioPreview();
   const pending = result.status === "loading";
   const question = result.status === "question" ? result.question : null;
   const canSearch = Boolean(result.items) && !pending && !question;
@@ -111,6 +129,7 @@ export default function AudioCatalog() {
 
   function run(nextJob) {
     if (pending) return;
+    stopPreview();
     setResult((previous) => ({ ...previous, status: "loading" }));
     setJob(nextJob);
   }
@@ -263,7 +282,13 @@ export default function AudioCatalog() {
       {result.items?.length > 0 && (
         <ul className="audio-list">
           {result.items.map((item) => (
-            <AudioCard key={item.code} item={item} matchReason={result.match_reason} />
+            <AudioCard
+              key={item.code}
+              item={item}
+              matchReason={result.match_reason}
+              preview={preview?.code === item.code ? preview : null}
+              togglePreview={togglePreview}
+            />
           ))}
         </ul>
       )}

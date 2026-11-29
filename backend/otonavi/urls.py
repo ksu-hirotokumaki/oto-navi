@@ -1,7 +1,7 @@
 from django.urls import path
 
 from catalog.session_views import search_session_create, search_session_detail
-from catalog.views import audio_list, audio_search, search_clarification
+from catalog.views import audio_list, audio_preview, audio_search, search_clarification
 
 from .views import health
 
@@ -9,6 +9,7 @@ from .views import health
 urlpatterns = [
     path("api/health/", health, name="health"),
     path("api/audio-items/", audio_list, name="audio_list"),
+    path("api/audio-items/<slug:code>/preview/", audio_preview, name="audio_preview"),
     path("api/audio-search/", audio_search, name="audio_search"),
     path("api/search-clarification/", search_clarification, name="search_clarification"),
     path("api/search-sessions/", search_session_create, name="search_session_create"),
