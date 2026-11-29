@@ -1,0 +1,87 @@
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from rest_framework import status
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    parser_classes,
+    permission_classes,
+)
+from rest_framework.parsers import JSONParser
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+
+from .models import SearchSession
+from .serializers import (
+    SearchSessionCreateSerializer,
+    SearchSessionUpdateSerializer,
+    serialize_search_results,
+)
+from .session_use_cases import SearchSessionConflict, load_search, refine_search, start_search
+
+
+def search_session_payload(session, results):
+    return {
+        "session": {
+            "id": str(session.pk),
+            "kind": session.kind,
+            "category": session.category,
+            "revision": session.revision,
+        },
+        **serialize_search_results(results),
+    }
+
+
+def conflict_response():
+    return Response(
+        {"detail": "保存済みの探索条件を読み直してください。"},
+        status=status.HTTP_409_CONFLICT,
+    )
+
+
+@never_cache
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@parser_classes([JSONParser])
+@csrf_protect
+def search_session_create(request):
+    serializer = SearchSessionCreateSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    filters = dict(serializer.validated_data)
+    session_id = filters.pop("id")
+    try:
+        session, results, created = start_search(session_id, **filters)
+    except SearchSessionConflict:
+        return conflict_response()
+    return Response(
+        search_session_payload(session, results),
+        status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+    )
+
+
+@never_cache
+@ensure_csrf_cookie
+@api_view(["GET", "PATCH"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@parser_classes([JSONParser])
+@csrf_protect
+def search_session_detail(request, session_id):
+    session = get_object_or_404(SearchSession, pk=session_id)
+    if request.method == "GET":
+        return Response(search_session_payload(session, load_search(session)))
+
+    serializer = SearchSessionUpdateSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    changes = dict(serializer.validated_data)
+    revision = changes.pop("revision")
+    try:
+        results = refine_search(session, revision, changes)
+    except ValidationError as error:
+        return Response(error.message_dict, status=status.HTTP_400_BAD_REQUEST)
+    except SearchSessionConflict:
+        return conflict_response()
+    return Response(search_session_payload(session, results))

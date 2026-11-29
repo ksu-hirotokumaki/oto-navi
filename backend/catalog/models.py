@@ -76,3 +76,10 @@ class LicenseEvidence(models.Model):
     license_url = models.URLField(max_length=500, validators=[validate_evidence_url])
     terms_url = models.URLField(max_length=500, validators=[validate_evidence_url])
     checked_at = models.DateField()
+
+
+class SearchSession(models.Model):
+    id = models.UUIDField(primary_key=True, editable=False)
+    kind = models.CharField(max_length=3, choices=AudioItem.Kind.choices, blank=True)
+    category = models.CharField(max_length=16, choices=AudioCategory.choices, blank=True)
+    revision = models.PositiveIntegerField(default=1)

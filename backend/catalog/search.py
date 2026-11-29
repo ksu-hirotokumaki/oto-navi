@@ -1,3 +1,5 @@
+from django.core.exceptions import ValidationError
+
 from .models import AUDIO_CATEGORIES_BY_KIND, AudioCategory, AudioItem
 
 
@@ -5,6 +7,13 @@ def active_audio_items():
     return AudioItem.objects.filter(is_active=True).select_related(
         "source", "license_evidence"
     )
+
+
+def validate_search_combination(kind, category):
+    if kind and category and category not in AUDIO_CATEGORIES_BY_KIND[kind]:
+        raise ValidationError(
+            {"category": "選択した音の種類に対応するカテゴリーを指定してください。"}
+        )
 
 
 def search_audio_items(*, kind=None, category=None):
