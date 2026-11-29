@@ -1,0 +1,177 @@
+[
+  {
+    "model": "catalog.source",
+    "pk": "otologic",
+    "fields": {
+      "name": "OtoLogic"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "B01",
+    "fields": {
+      "source": "otologic",
+      "kind": "bgm",
+      "title": "穏やかなひととき-1(速い)",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/bgm/wood_mallet01.html"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "B02",
+    "fields": {
+      "source": "otologic",
+      "kind": "bgm",
+      "title": "穏やかなひととき-2(遅い)",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/bgm/wood_mallet01.html"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "B03",
+    "fields": {
+      "source": "otologic",
+      "kind": "bgm",
+      "title": "娯楽委員会",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/bgm/pop-music-piano01.html"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "B04",
+    "fields": {
+      "source": "otologic",
+      "kind": "bgm",
+      "title": "春の教室",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/bgm/pop-music-piano01.html"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "S01",
+    "fields": {
+      "source": "otologic",
+      "kind": "sfx",
+      "title": "SNES アクション01-14(アイテム)",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/se/game-action01.html"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "S02",
+    "fields": {
+      "source": "otologic",
+      "kind": "sfx",
+      "title": "SNES アクション01-15(アイテム)",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/se/game-action01.html"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "S03",
+    "fields": {
+      "source": "otologic",
+      "kind": "sfx",
+      "title": "オノマトペ ボタン ポチッ02-1(ドライ)",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/se/onmtp-others01.html"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "S04",
+    "fields": {
+      "source": "otologic",
+      "kind": "sfx",
+      "title": "オノマトペ ボタン ポチッ02-2(リバーブ)",
+      "creator": "OtoLogic",
+      "source_url": "https://otologic.jp/free/se/onmtp-others01.html"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "B01",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "B02",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "B03",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "B04",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "S01",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "S02",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "S03",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  },
+  {
+    "model": "catalog.licenseevidence",
+    "pk": "S04",
+    "fields": {
+      "name": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/deed.ja",
+      "terms_url": "https://otologic.jp/free/license",
+      "checked_at": "2026-11-29"
+    }
+  }
+]
