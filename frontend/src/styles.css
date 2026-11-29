@@ -48,7 +48,9 @@ section + section {
   font-weight: 600;
 }
 
-.search-form select {
+.search-form select,
+.search-form input {
+  box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
   padding: 0.45rem 0.55rem;
@@ -57,6 +59,23 @@ section + section {
   color: inherit;
   background-color: #fff;
   font: inherit;
+}
+
+.search-form .preference-field {
+  flex-basis: 100%;
+}
+
+.clarification {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #c7dcd5;
+  border-radius: 0.625rem;
+  background: #f2f7f5;
+}
+
+.clarification h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
 }
 
 .search-actions {
@@ -72,6 +91,10 @@ section + section {
 
 .search-status:empty {
   margin: 0;
+}
+
+.search-notice {
+  display: block;
 }
 
 .audio-list {
@@ -185,7 +208,9 @@ button {
 }
 
 button:focus-visible,
-select:focus-visible {
+select:focus-visible,
+input:focus-visible,
+.clarification h3:focus-visible {
   outline: 2px solid #17604a;
   outline-offset: 3px;
 }

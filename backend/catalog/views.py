@@ -1,12 +1,21 @@
-from django.views.decorators.csrf import ensure_csrf_cookie
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from rest_framework.decorators import (
+    api_view,
+    authentication_classes,
+    parser_classes,
+    permission_classes,
+)
+from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from .clarification import plan_search
 from .search import active_audio_items, search_audio_items
 from .serializers import (
     AudioItemSerializer,
     AudioSearchQuerySerializer,
+    SearchClarificationSerializer,
     serialize_search_results,
 )
 
@@ -28,3 +37,15 @@ def audio_search(request):
     query.is_valid(raise_exception=True)
     results = search_audio_items(**query.validated_data)
     return Response(serialize_search_results(results))
+
+
+@never_cache
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+@parser_classes([JSONParser])
+@csrf_protect
+def search_clarification(request):
+    serializer = SearchClarificationSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    return Response(plan_search(**serializer.validated_data))

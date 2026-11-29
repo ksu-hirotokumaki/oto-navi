@@ -93,7 +93,7 @@ def serialize_search_results(results):
     }
 
 
-class SearchSessionInputSerializer(AudioSearchQuerySerializer):
+class SearchFilterInputSerializer(AudioSearchQuerySerializer):
     def validate(self, attrs):
         unknown = set(self.initial_data) - self.fields.keys()
         if unknown:
@@ -103,11 +103,11 @@ class SearchSessionInputSerializer(AudioSearchQuerySerializer):
         return super().validate(attrs)
 
 
-class SearchSessionCreateSerializer(SearchSessionInputSerializer):
+class SearchSessionCreateSerializer(SearchFilterInputSerializer):
     id = serializers.UUIDField()
 
 
-class SearchSessionUpdateSerializer(SearchSessionInputSerializer):
+class SearchSessionUpdateSerializer(SearchFilterInputSerializer):
     revision = serializers.IntegerField(min_value=1, max_value=2**31 - 1)
 
     def validate(self, attrs):
@@ -115,3 +115,7 @@ class SearchSessionUpdateSerializer(SearchSessionInputSerializer):
         if "kind" not in attrs and "category" not in attrs:
             raise serializers.ValidationError("変更する検索条件を指定してください。")
         return attrs
+
+
+class SearchClarificationSerializer(SearchFilterInputSerializer):
+    preference = serializers.CharField(required=False, allow_blank=True, max_length=200)
