@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { loadSearch, rememberSearch, savedSearchId, saveSearch } from "./searchApi.js";
 
 const kindLabels = { bgm: "BGM", sfx: "効果音" };
 
@@ -42,10 +43,12 @@ function AudioCard({ item, matchReason }) {
 
 export default function AudioCatalog() {
   const [result, setResult] = useState({ status: "loading" });
-  const [categories, setCategories] = useState([]);
   const [kind, setKind] = useState("");
   const [category, setCategory] = useState("");
-  const [query, setQuery] = useState({ kind: "", category: "" });
+  const [job, setJob] = useState(() => ({ type: "load", id: savedSearchId() }));
+  const pending = result.status === "loading";
+  const canSearch = Boolean(result.items) && !pending;
+  const categories = result.categories ?? [];
   const categoryChoices = categories.filter((option) => !kind || option.kind === kind);
 
   useEffect(() => {
@@ -55,23 +58,21 @@ export default function AudioCatalog() {
 
     async function loadCatalog() {
       try {
-        const params = new URLSearchParams();
-        if (query.kind) params.set("kind", query.kind);
-        if (query.category) params.set("category", query.category);
-        const response = await fetch(`/api/audio-search/?${params}`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Search request failed");
-        const data = await response.json();
-        if (!Array.isArray(data.items) || !Array.isArray(data.categories)) {
-          throw new Error("Invalid search response");
-        }
+        const data = job.type === "save"
+          ? await saveSearch(job, controller.signal)
+          : await loadSearch(job.id, controller.signal);
         if (active) {
-          setCategories(data.categories);
+          rememberSearch(data.session?.id);
+          setKind(data.session?.kind ?? "");
+          setCategory(data.session?.category ?? "");
           setResult({ status: "loaded", ...data });
         }
-      } catch {
-        if (active) setResult({ status: "error" });
+      } catch (error) {
+        if (active) setResult((previous) => ({
+          ...previous,
+          status: "error",
+          errorStatus: error.status,
+        }));
       } finally {
         window.clearTimeout(timeout);
       }
@@ -83,11 +84,20 @@ export default function AudioCatalog() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [query]);
+  }, [job]);
 
-  function runSearch(nextQuery) {
-    setResult({ status: "loading" });
-    setQuery(nextQuery);
+  function run(nextJob) {
+    if (pending) return;
+    setResult((previous) => ({ ...previous, status: "loading" }));
+    setJob(nextJob);
+  }
+
+  function runSearch(filters) {
+    const session = result.session;
+    const retryingCreate = job.type === "save" && !job.session
+      && job.filters.kind === filters.kind && job.filters.category === filters.category;
+    const id = session?.id ?? (retryingCreate ? job.id : window.crypto.randomUUID());
+    run({ type: "save", id, session, filters });
   }
 
   function changeKind(event) {
@@ -99,17 +109,18 @@ export default function AudioCatalog() {
 
   function submitSearch(event) {
     event.preventDefault();
-    runSearch({ kind, category });
+    if (canSearch) runSearch({ kind, category });
   }
 
   function clearFilters() {
-    setKind("");
-    setCategory("");
-    runSearch({ kind: "", category: "" });
+    if (!canSearch) return;
+    if (result.session) runSearch({ kind: "", category: "" });
+    else run({ type: "load", id: null });
   }
 
+  const restoreRequired = result.errorStatus === 409 || result.errorStatus === 404;
   let resultMessage = "";
-  if (result.status === "loading") {
+  if (pending) {
     resultMessage = "音源を読み込んでいます。";
   } else if (result.status === "loaded") {
     if (result.items.length) {
@@ -127,7 +138,7 @@ export default function AudioCatalog() {
       <form className="search-form" onSubmit={submitSearch}>
         <label>
           音の種類
-          <select value={kind} onChange={changeKind}>
+          <select value={kind} onChange={changeKind} disabled={!canSearch}>
             <option value="">すべての種類</option>
             {Object.entries(kindLabels).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
@@ -136,7 +147,11 @@ export default function AudioCatalog() {
         </label>
         <label>
           カテゴリー
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>
+          <select
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            disabled={!canSearch}
+          >
             <option value="">すべてのカテゴリー</option>
             {categoryChoices.map((option) => (
               <option key={option.code} value={option.code}>{option.label}</option>
@@ -144,18 +159,39 @@ export default function AudioCatalog() {
           </select>
         </label>
         <div className="search-actions">
-          <button type="submit">検索</button>
-          <button type="button" className="secondary-button" onClick={clearFilters}>条件を解除</button>
+          <button type="submit" aria-disabled={!canSearch}>検索</button>
+          <button type="button" className="secondary-button" onClick={clearFilters} aria-disabled={!canSearch}>
+            条件を解除
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => {
+              if (result.session) run({ type: "load", id: null });
+            }}
+            aria-disabled={pending || !result.session}
+          >
+            新しい探索
+          </button>
         </div>
       </form>
       <p className="search-status" role="status" aria-atomic="true">{resultMessage}</p>
       {result.status === "error" && (
         <>
-          <p role="alert">音源を読み込めませんでした。</p>
-          <button type="button" onClick={() => runSearch({ ...query })}>音源を再読み込み</button>
+          <p role="alert">
+            {restoreRequired
+              ? "探索条件が変わりました。保存済みの条件を読み直してください。"
+              : "音源を読み込めませんでした。"}
+          </p>
+          <button
+            type="button"
+            onClick={() => run(restoreRequired ? { type: "load", id: job.id } : { ...job })}
+          >
+            {restoreRequired ? "保存済みの条件を読み込む" : "音源を再読み込み"}
+          </button>
         </>
       )}
-      {result.status === "loaded" && result.items.length > 0 && (
+      {result.items?.length > 0 && (
         <ul className="audio-list">
           {result.items.map((item) => (
             <AudioCard key={item.code} item={item} matchReason={result.match_reason} />

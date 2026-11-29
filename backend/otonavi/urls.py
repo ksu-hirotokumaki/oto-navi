@@ -1,5 +1,6 @@
 from django.urls import path
 
+from catalog.session_views import search_session_create, search_session_detail
 from catalog.views import audio_list, audio_search
 
 from .views import health
@@ -9,4 +10,10 @@ urlpatterns = [
     path("api/health/", health, name="health"),
     path("api/audio-items/", audio_list, name="audio_list"),
     path("api/audio-search/", audio_search, name="audio_search"),
+    path("api/search-sessions/", search_session_create, name="search_session_create"),
+    path(
+        "api/search-sessions/<uuid:session_id>/",
+        search_session_detail,
+        name="search_session_detail",
+    ),
 ]

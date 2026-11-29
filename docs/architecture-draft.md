@@ -276,7 +276,7 @@ W3C WCAG 2.2のうち、Audio Control、Keyboard、No Keyboard Trap、Contrast�
 
 ## 10. API契約候補
 
-まだ仕様書ではない。リソース名とルートは実装前に確定する。
+次の表は全体の案。M4で実装した範囲は表の後に記載する。
 
 | 操作 | 候補 | 用途 |
 | --- | --- | --- |
@@ -287,6 +287,21 @@ W3C WCAG 2.2のうち、Audio Control、Keyboard、No Keyboard Trap、Contrast�
 | 音源詳細 | `GET /api/audio-items/{id}/` | 表示可能なメタデータと根拠 |
 
 会話を既存講義Agent `execute`へ統合する案もある。OtoNavi固有の状態が多いため、`search-session`を明示する方が契約を説明しやすいが、既存資産の再利用性と比較して決める。
+
+### M4で実装した探索状態（2026-11-29）
+
+SQLiteの `SearchSession` は探索ID（UUID）、最後に確定した種類、カテゴリー、更新番号を持つ。ブラウザは `sessionStorage` にIDだけを持つ。同じタブの再読み込み時にIDで条件を復元し、その条件で現在の候補を検索する。ブラウザだけに条件を持つ案は実装量が少ない。今回は後続の対話からも同じ状態を使えるように、条件をサーバー側で管理する案を選んだ。保存は最新条件に絞り、過去の候補一覧や会話履歴は後続で扱う。
+
+| 操作 | 実装済みのAPI | 入力と結果 |
+| --- | --- | --- |
+| 探索開始 | `POST /api/search-sessions/` | クライアントが作るUUIDを `id` に指定する。任意の `kind` と `category` を保存して201を返す。同じIDと初期条件での再送は現在の版が1の場合に200を返す |
+| 条件復元 | `GET /api/search-sessions/{uuid}/` | 保存した条件と現在の検索結果を返す。未知のIDは404で、画面は音源一覧に戻る |
+| 条件更新 | `PATCH /api/search-sessions/{uuid}/` | 現在の `revision` と変更する条件を指定する。省略は維持、空文字は解除。矛盾する組み合わせは400、版が古い更新は409 |
+
+レスポンスはM3の検索結果に `session`（`id`、`kind`、`category`、`revision`）を加える。例えばBGM・木琴の版1に `{"revision":1,"category":"pop_piano"}` を送ると、BGMを維持したままポップス・ピアノに変わる。
+
+- **講義の適用**。第7回の責務分離に沿って、ViewがHTTP、Serializerが入力形式、UseCaseが保存済み条件との合成・検索・保存、Search Serviceが候補の抽出と理由を担当する。検索成功後に、読んだ版と一致する行だけを1回の更新で書き換える。競合したときは新しい条件を読み直せる。 [講義資料・演習対応表](course-materials-map.md)
+- **外部公式資料**。Djangoの条件付き更新、CSRF対策、タブ単位のブラウザ保存を2026-11-29に確認した。探索APIはローカル利用を前提とする。Djangoがブラウザからの書き込みを同一オリジンとして検証できるよう、Viteの転送でブラウザが接続したホスト名とポートを維持する。 [Djangoの更新](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update) · [DjangoのCSRF対策](https://docs.djangoproject.com/en/5.2/howto/csrf/) · [MDNのsessionStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage)
 
 ## 11. セキュリティ・プライバシー
 

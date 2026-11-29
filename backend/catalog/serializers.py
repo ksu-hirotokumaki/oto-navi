@@ -1,12 +1,8 @@
 from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
-from .models import (
-    AUDIO_CATEGORIES_BY_KIND,
-    AudioCategory,
-    AudioItem,
-    validate_evidence_url,
-)
+from .models import AudioCategory, AudioItem, validate_evidence_url
+from .search import search_categories, validate_search_combination
 
 
 def safe_public_url(value):
@@ -68,16 +64,15 @@ class AudioItemSerializer(serializers.ModelSerializer):
 
 
 class AudioSearchQuerySerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=AudioItem.Kind.choices, required=False)
-    category = serializers.ChoiceField(choices=AudioCategory.choices, required=False)
+    kind = serializers.ChoiceField(
+        choices=AudioItem.Kind.choices, required=False, allow_blank=True
+    )
+    category = serializers.ChoiceField(
+        choices=AudioCategory.choices, required=False, allow_blank=True
+    )
 
     def validate(self, attrs):
-        kind = attrs.get("kind")
-        category = attrs.get("category")
-        if kind and category and category not in AUDIO_CATEGORIES_BY_KIND[kind]:
-            raise serializers.ValidationError(
-                {"category": "選択した音の種類に対応するカテゴリーを指定してください。"}
-            )
+        validate_search_combination(attrs.get("kind"), attrs.get("category"))
         return attrs
 
 
@@ -86,3 +81,37 @@ class AudioSearchItemSerializer(AudioItemSerializer):
 
     class Meta(AudioItemSerializer.Meta):
         fields = [*AudioItemSerializer.Meta.fields, "category", "category_label"]
+
+
+def serialize_search_results(results):
+    items, match_reason, empty_reason = results
+    return {
+        "items": AudioSearchItemSerializer(items, many=True).data,
+        "match_reason": match_reason,
+        "empty_reason": empty_reason,
+        "categories": search_categories(),
+    }
+
+
+class SearchSessionInputSerializer(AudioSearchQuerySerializer):
+    def validate(self, attrs):
+        unknown = set(self.initial_data) - self.fields.keys()
+        if unknown:
+            raise serializers.ValidationError(
+                {field: "未対応の項目です。" for field in sorted(unknown)}
+            )
+        return super().validate(attrs)
+
+
+class SearchSessionCreateSerializer(SearchSessionInputSerializer):
+    id = serializers.UUIDField()
+
+
+class SearchSessionUpdateSerializer(SearchSessionInputSerializer):
+    revision = serializers.IntegerField(min_value=1, max_value=2**31 - 1)
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if "kind" not in attrs and "category" not in attrs:
+            raise serializers.ValidationError("変更する検索条件を指定してください。")
+        return attrs
