@@ -259,6 +259,10 @@ erDiagram
 
 Runnerは最大step、timeout、出力長、tool schemaを制限する。モデルが出したIDは毎回DBで存在・有効性を検証する。ReActを使わず、UseCaseが決定的にTool順序を組む案も比較する。
 
+### 最終課題のAgent構成案（2026-11-30）
+
+第8回p.33の条件を満たす最小構成として、既存の探索画面からローカルOllamaの構造化した条件案を表示し、利用者が選んだ後に既存の検索を呼ぶ。質問が必要な場面、現在の種類・カテゴリー、履歴の保存は探索UseCaseが管理する。LLMへの問い合わせは通信処理に閉じ込め、SQLiteの書き込みトランザクション外で実行する。第2回の構造化出力と第7回のRunner／UseCase分離を利用する。AC-11で画面から実モデルが関与する経路、AC-07で障害時の代替を確認する。 [設計判断 D-015](decision-log.md#d-015-最終課題と発表でのllmの扱い) · [講義資料・演習対応表](course-materials-map.md)
+
 ## 9. UI案
 
 ### 画面構成候補
@@ -281,6 +285,21 @@ Runnerは最大step、timeout、出力長、tool schemaを制限する。モデ�
 - 外部リンクとダウンロードを区別する
 
 W3C WCAG 2.2のうち、Audio Control、Keyboard、No Keyboard Trap、Contrast、Focus Visible、Target Size等をMVPチェック項目にする案とする。
+
+### 第8回のReact・TypeScriptの適用（2026-11-30）
+
+| 観点 | 実装・検証 |
+| --- | --- |
+| コンポーネントとProps（p.15〜18） | `AudioCard` は候補、規約、試聴状態を表示し、再生イベントを親へ返す。`ListeningConversation` は入力と履歴を表示する。表示用PropsとイベントをTypeScriptで確認する。 |
+| StateとHooks（p.22〜29） | 検索・会話入力とAPI結果は `AudioCatalog` が管理する。`useAudioPreview` は再生中の要素を `useRef` に持ち、画面向けの状態だけを `useState` で返す。終了・画面離脱時は停止してイベントを解放する。 |
+| 条件付き表示・リスト（p.19〜20） | 候補はカタログのID、履歴は会話IDを `key` にする。検索の待機、0件、失敗、成功と、試聴の読み込み・再生・エラーを文字で示す。 |
+| レスポンシブ・アクセシビリティ（p.4） | 既存のGridとFlexによる折り返し、HTMLフォームとボタン、フォーカス輪郭、`role="status"` を生かす。幅320 CSS pxとデスクトップ幅で、横スクロールと代表操作を確認する。 |
+| 再レンダリング（p.24〜25） | 今回は現行の少数カタログと履歴を対象とする。React DevTools Profiler等で入力や候補切替の遅延を確認し、問題が出た場合に `memo` 等の変更前後を測る。 |
+
+TypeScriptは候補カード、試聴後の会話、音声再生Hookから段階導入した。`npm run typecheck` で変更したファイルを厳格に検査する。段階導入は差分と試聴・履歴の検証範囲を小さくできる一方、既存の親コンポーネントとAPI取得層はJavaScriptのため、呼び出し元までの型検査は次の移行対象になる。全面移行はフォームと通信まで一貫した型を持てるが、Agent接続と同時に変更すると原因の切り分けが難しくなる。APIから届くJSONの実行時検証は別に必要となる。
+
+- **講義**。UIの責務と状態は第8回p.4、TypeScript・Props・描画・Hooksはp.15〜29を参照した。講義リポジトリの `frontend/src` の画面・サービス分離も確認した。 [講義のフロントエンド構成](https://github.com/MHonda119/special-software-plactice-2026/tree/main/frontend) · [資料対応表](course-materials-map.md)
+- **外部公式資料（2026-11-30確認）**。Reactのコンポーネント分割・最小限のState・カスタムHooks、TypeScriptの厳格な型検証、WCAGの320 CSS pxでのリフローを参照した。 [Thinking in React](https://react.dev/learn/thinking-in-react) · [ReactとTypeScript](https://react.dev/learn/typescript) · [ReactのカスタムHooks](https://react.dev/learn/reusing-logic-with-custom-hooks) · [Reactのmemo](https://react.dev/reference/react/memo) · [TypeScriptのstrict設定](https://www.typescriptlang.org/tsconfig/strict.html) · [WCAG 2.2 リフロー](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
 
 ## 10. API契約候補
 

@@ -1,4 +1,17 @@
-export default function ListeningConversation({ history, text, setText, canSend, submit }) {
+import type { FormEvent } from "react";
+import type { ListeningEntry } from "./catalogTypes";
+
+type ListeningConversationProps = {
+  history: readonly ListeningEntry[];
+  text: string;
+  onTextChange: (text: string) => void;
+  canSend: boolean;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+};
+
+export default function ListeningConversation({
+  history, text, onTextChange, canSend, onSubmit,
+}: ListeningConversationProps) {
   return (
     <section className="listening-conversation" aria-labelledby="listening-heading">
       <h3 id="listening-heading">試聴後の会話</h3>
@@ -12,12 +25,12 @@ export default function ListeningConversation({ history, text, setText, canSend,
           ))}
         </ol>
       )}
-      <form onSubmit={submit}>
+      <form onSubmit={onSubmit}>
         <label className="listening-feedback">
           試聴後の感想
           <textarea
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => onTextChange(event.target.value)}
             maxLength={200}
             rows={2}
             required

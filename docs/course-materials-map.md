@@ -6,6 +6,7 @@
 ## 1. 確認範囲
 
 - 参照チャットに添付されたPDF 7点は、この作業環境からファイル名、ページ数、本文、主要図表を確認できた。
+- 2026-11-30に追加された第8回資料の本文とp.33の最終課題条件を確認した。 [講義連絡](https://github.com/MHonda119/special-software-plactice-2026/discussions/39)
 - 講義リポジトリ `MHonda119/special-software-plactice-2026` のmain（確認時点 `cfc0451`）を参照した。
 - 熊木さんのIssue、PR、作業ブランチもGitHub上で読み取り確認した。
 - PDFの本文・図は転載せず、該当箇所とOtoNaviへの適用を要約する。
@@ -21,6 +22,7 @@
 | 第5回 `05_Backend_basic(1).pdf`（35頁） | p.15〜20、25〜34。特にp.18、27〜30、33 | `backend/core/`、`docs/backend/api/`、`.github/skills/plan-issue`、`create-api-doc` | 現行仕様把握→機能要件→Issue分解→仕様検討→実装・テスト・文書→レビュー・マージ。View肥大化を避け、UseCaseとModelの責務を分ける。Design Doc合意後に仕様書へ進む | 現在は要件とDesign Docの草案まで。合意前にAPI仕様やコードを確定しない。実装時はHTTP、入力検証、UseCase、検索Service、外部Adapterを分離する |
 | 第6回 `06_backend_database(1).pdf`（22頁） | p.8〜20。特にp.9、11、15〜19 | `docs/lecture/materials/orm-database-debug-workshop.md`、`backend/core/models.py`、`migrations/`、`datasource_store.py` | 要件に応じてRDBとVector DBを使い分ける。ER図、正規化、ACID、ORM、migrationを扱う。会話はRDB、RAG参照情報はVector DBの例 | 音源メタデータ、規約根拠、会話、比較結果はRDB候補。ChromaDBは意味検索を採用すると決めた段階だけ追加。音源ファイル自体はDBへ保存しない |
 | 第7回 `07_backend_usecase(1).pdf`（9頁） | p.3〜8 | `docs/lecture/materials/react-agent-backend-lecture.md`、`react-agent-backend-implementation.md`、`scripts/api_basics/06_react_agent.py` | Viewは通信、Serializerは形式検証、UseCaseは処理順・取得保存・トランザクション・成功失敗、Serviceは共通処理。ReActを既存Agent APIへ組み込む演習 | 推薦UseCaseが会話状態と検索を調整し、Search／License／Question Serviceを呼ぶ。LLMの反復はRunnerへ隔離。失敗時に不完全な履歴を残さない |
+| 第8回 `08-frontend-basics.pdf`（34頁） | p.4、15〜20、22〜29、33 | `frontend/README.md`、`frontend/src/main.jsx`、`frontend/src/pages/`、`frontend/src/services/` | UI状態・レスポンシブ・アクセシビリティ・描画性能、TypeScript、Props・State・リスト・Hooks。最終課題はLLMを使うAgentシステム。専用UIを推奨、CodingAgent利用可、クラウド構築は不要 | 第8回の状態設計と型を既存React画面に段階適用する。最終課題ではローカルLLMが実際に音素材探索の処理へ関わる。ルール版での代替を保つ |
 
 ## 3. 講義リポジトリの具体的な参照先
 
@@ -76,6 +78,7 @@ Issue #34のブランチは確認時点でmainへマージ済みとは確認で�
 - 現行仕様把握、要件、Issue分解、Design Doc、仕様、実装・テスト・文書の順を重視
 - RDB、Vector DB、UseCase、Serviceは役割と要件に応じて使い分ける
 - ReActでは、モデルが関数を直接実行せず、アプリが許可ツールを実行する
+- 最終発表課題はLLMを利用したAgentシステムを実装する。機能は自由で、専用フロントUIを推奨する。CodingAgentは利用でき、クラウドインフラの構築は不要（第8回p.33）
 
 ### OtoNaviで合意した適用方針
 
