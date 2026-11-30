@@ -13,10 +13,10 @@ from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .clarification import plan_search
 from .license import audio_license
 from .local_audio import local_audio_file
 from .search import active_audio_items, search_audio_items
+from .search_agent import plan_agent_search
 from .serializers import (
     AudioItemSerializer,
     AudioSearchQuerySerializer,
@@ -53,7 +53,7 @@ def audio_search(request):
 def search_clarification(request):
     serializer = SearchClarificationSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    return Response(plan_search(**serializer.validated_data))
+    return Response(plan_agent_search(**serializer.validated_data))
 
 
 @never_cache

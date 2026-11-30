@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import AudioCard from "./AudioCard";
 import AudioComparison from "./AudioComparison.jsx";
 import ListeningConversation from "./ListeningConversation";
+import SearchClarification from "./SearchClarification";
 import { kindLabels } from "./catalogTypes";
 import {
   clarifySearch, loadSearch, rememberSearch, savedSearchId, saveListeningFeedback, saveSearch,
@@ -22,12 +23,13 @@ export default function AudioCatalog() {
   const pending = result.status === "loading";
   const question = result.status === "question" ? result.question : null;
   const canSearch = Boolean(result.items) && !pending && !question;
+  const canAskModel = canSearch && Boolean(preference.trim());
   const categories = result.categories ?? [];
   const categoryChoices = categories.filter((option) => !kind || option.kind === kind);
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 4000);
+    const timeout = window.setTimeout(() => controller.abort(), job.useModel ? 11000 : 4000);
     let active = true;
 
     async function loadCatalog() {
@@ -36,7 +38,7 @@ export default function AudioCatalog() {
         let filters = job.filters;
         let notice = job.notice;
         if (job.type === "clarify") {
-          const decision = await clarifySearch(filters, job.preference, signal);
+          const decision = await clarifySearch(filters, job.preference, signal, job.useModel);
           if (!active) return;
           if (decision.action === "ask") {
             setResult((previous) => ({ ...previous, status: "question", question: decision }));
@@ -100,13 +102,13 @@ export default function AudioCatalog() {
     setJob(nextJob);
   }
 
-  function runSearch(filters, { text = "", notice = "" } = {}) {
+  function runSearch(filters, { text = "", notice = "", useModel = false } = {}) {
     const session = result.session;
     const retryingCreate = (job.type === "clarify" || job.type === "save") && !job.session
       && job.filters.kind === filters.kind && job.filters.category === filters.category
       && job.preference === text;
     const id = session?.id ?? (retryingCreate ? job.id : window.crypto.randomUUID());
-    run({ type: text ? "clarify" : "save", id, session, filters, preference: text, notice });
+    run({ type: text ? "clarify" : "save", id, session, filters, preference: text, notice, useModel });
   }
 
   function changeKind(event) {
@@ -121,15 +123,25 @@ export default function AudioCatalog() {
     if (canSearch) runSearch({ kind, category }, { text: preference.trim() });
   }
 
-  function answerQuestion(filters) {
-    runSearch(filters, { notice: question.notice });
+  function askModel() {
+    if (!canAskModel) return;
+    runSearch({ kind, category }, { text: preference.trim(), useModel: true });
+    resultStatus.current?.focus();
+  }
+
+  function answerQuestion(filters, suggested = false) {
+    runSearch(filters, {
+      notice: suggested ? "AIの提案を確認した条件で検索しました。" : question.notice,
+    });
     searchButton.current?.focus();
   }
 
   function cancelQuestion() {
-    setKind(result.session?.kind ?? "");
-    setCategory(result.session?.category ?? "");
-    setPreference("");
+    if (!question.agent_message) {
+      setKind(result.session?.kind ?? "");
+      setCategory(result.session?.category ?? "");
+      setPreference("");
+    }
     setResult((previous) => ({ ...previous, status: "loaded", question: null }));
     searchButton.current?.focus();
   }
@@ -166,7 +178,9 @@ export default function AudioCatalog() {
   const listeningHistory = result.listening_history ?? [];
   let resultMessage = "";
   if (pending) {
-    resultMessage = job.type === "listen" ? "感想を保存しています。" : "音源を読み込んでいます。";
+    if (job.useModel) resultMessage = "AIが検索条件を確認しています。";
+    else if (job.type === "listen") resultMessage = "感想を保存しています。";
+    else resultMessage = "音源を読み込んでいます。";
   } else if (question) {
     resultMessage = "確認する項目が1つあります。";
   } else if (result.status === "loaded") {
@@ -217,6 +231,9 @@ export default function AudioCatalog() {
         </label>
         <div className="search-actions">
           <button type="submit" ref={searchButton} aria-disabled={!canSearch}>検索</button>
+          <button type="button" className="secondary-button" onClick={askModel} aria-disabled={!canAskModel}>
+            AIに条件を相談
+          </button>
           <button type="button" className="secondary-button" onClick={clearFilters} aria-disabled={!canSearch}>
             条件を解除
           </button>
@@ -242,19 +259,12 @@ export default function AudioCatalog() {
         )}
       </p>
       {question && (
-        <div className="clarification" role="group" aria-labelledby="clarification-heading">
-          <h3 id="clarification-heading" tabIndex={-1} ref={questionHeading}>{question.prompt}</h3>
-          <div className="search-actions">
-            {question.options.map((option) => (
-              <button key={option.label} type="button" onClick={() => answerQuestion(option.filters)}>
-                {option.label}
-              </button>
-            ))}
-            <button type="button" className="secondary-button" onClick={cancelQuestion}>
-              質問を取り消す
-            </button>
-          </div>
-        </div>
+        <SearchClarification
+          question={question}
+          headingRef={questionHeading}
+          onSelect={answerQuestion}
+          onCancel={cancelQuestion}
+        />
       )}
       {result.status === "error" && (
         <>
