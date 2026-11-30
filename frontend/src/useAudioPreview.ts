@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import type { AudioItem, PreviewState } from "./catalogTypes";
 
-function releasePreview(current) {
+type PreviewEntry = { audio: HTMLAudioElement; code: string };
+
+function releasePreview(current: RefObject<PreviewEntry | null>) {
   const entry = current.current;
   current.current = null;
   if (!entry) return;
@@ -13,8 +17,8 @@ function releasePreview(current) {
 }
 
 export default function useAudioPreview() {
-  const current = useRef(null);
-  const [preview, setPreview] = useState(null);
+  const current = useRef<PreviewEntry | null>(null);
+  const [preview, setPreview] = useState<PreviewState | null>(null);
   useEffect(() => () => releasePreview(current), []);
 
   function stopPreview() {
@@ -22,7 +26,8 @@ export default function useAudioPreview() {
     setPreview(null);
   }
 
-  function togglePreview(item) {
+  function togglePreview(item: AudioItem) {
+    if (!item.preview_url) return;
     if (current.current?.code === item.code) {
       stopPreview();
       return;
@@ -38,10 +43,11 @@ export default function useAudioPreview() {
       if (current.current === entry) stopPreview();
     }
 
-    function fail(error) {
+    function fail(error?: unknown) {
       if (current.current !== entry) return;
       releasePreview(current);
-      const message = error?.name === "NotAllowedError"
+      const blocked = error instanceof DOMException && error.name === "NotAllowedError";
+      const message = blocked
         ? "ブラウザが再生を許可しませんでした。"
         : "音源ファイルを読み込めません。配置とファイル形式を確認してください。";
       setPreview({ code: item.code, status: "error", message });

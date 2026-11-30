@@ -139,6 +139,7 @@ M2の時点で音源を登録済みの場合は、`migrate` を実行すると�
 .venv/bin/python backend/manage.py test catalog otonavi
 .venv/bin/python backend/manage.py migrate --check
 .venv/bin/python backend/manage.py makemigrations --check
+npm --prefix frontend run typecheck
 npm --prefix frontend run build
 ```
 
@@ -147,7 +148,7 @@ SQLiteファイルは `backend/db.sqlite3` に生成されます。開発サー�
 ## 現在の状態
 
 - リポジトリ：作成済み
-- 講義PDF 7点：この準備作業で参照可能であることを確認済み
+- 講義PDF 第1〜8回：資料と適用箇所を確認済み。第8回p.33のLLMを利用するAgentは提出範囲。 [講義資料・演習対応表](docs/course-materials-map.md) · [Agent接続のIssue #28](https://github.com/ksu-hirotokumaki/oto-navi/issues/28)
 - 講義リポジトリ：資料、演習、コード、熊木さんの演習ブランチを確認済み
 - 要件・設計：MVP方針4点は合意済み。個別の受入条件と設計詳細は準備Issueで検討
 - プログラム：種類・カテゴリー検索、確認質問、ローカル試聴、探索条件の保存、木琴BGMの試聴後の会話、A/B比較と理由による再推薦
