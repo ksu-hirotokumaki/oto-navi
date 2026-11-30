@@ -88,6 +88,7 @@ class SearchSessionUpdateSerializer(SearchFilterInputSerializer):
 
 class SearchClarificationSerializer(SearchFilterInputSerializer):
     preference = serializers.CharField(required=False, allow_blank=True, max_length=200)
+    use_model = serializers.BooleanField(default=False)
 
 
 class ComparisonInputSerializer(serializers.Serializer):

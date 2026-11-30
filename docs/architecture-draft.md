@@ -259,9 +259,16 @@ erDiagram
 
 Runnerは最大step、timeout、出力長、tool schemaを制限する。モデルが出したIDは毎回DBで存在・有効性を検証する。ReActを使わず、UseCaseが決定的にTool順序を組む案も比較する。
 
-### 最終課題のAgent構成案（2026-11-30）
+### 最終課題の探索Agent（2026-11-30）
 
-第8回p.33の条件を満たす最小構成として、既存の探索画面からローカルOllamaの構造化した条件案を表示し、利用者が選んだ後に既存の検索を呼ぶ。質問が必要な場面、現在の種類・カテゴリー、履歴の保存は探索UseCaseが管理する。LLMへの問い合わせは通信処理に閉じ込め、SQLiteの書き込みトランザクション外で実行する。第2回の構造化出力と第7回のRunner／UseCase分離を利用する。AC-11で画面から実モデルが関与する経路、AC-07で障害時の代替を確認する。 [設計判断 D-015](decision-log.md#d-015-最終課題と発表でのllmの扱い) · [講義資料・演習対応表](course-materials-map.md)
+1. 「AIに条件を相談」で `POST /api/search-clarification/` に `use_model: true` を渡す。通常の「検索」は既存のルールを使う。
+2. 探索Agentはルール版の選択肢を作る。入力から音・楽器・用途の文脈が確かめられる場合、Ollamaの `qwen3:4b` にローカルHTTPで1回問い合わせる。モデルの `search_audio` または `clarify` とカテゴリーを検証し、入力の文脈と矛盾する種類の提案を除く。
+3. 画面は、検証を通った提案と既存の選択肢を表示する。選択済み条件との矛盾は画面に出す。相談中はカタログ検索とセッション更新を行わない。
+4. 利用者が提案または手動の条件を選ぶと、既存の探索APIが条件の版を確認し、カタログを検索する。候補と利用条件はSQLiteの記録を表示する。モデルが停止した場合、応答期限を超えた場合、応答が不正な場合は手動の選択肢から続けられる。
+
+第2回の構造化出力、第7回の通信・探索UseCase・保存の分離、第8回の状態表示と型付きPropsを適用した。通信はループバックに限定し、1回8秒のソケットタイムアウトと応答容量の上限を設けた。AC-11は画面から実モデルで、AC-07は実際の停止を画面で、タイムアウトと不正な応答をAPIの自動テストで確認した。 [設計判断 D-015](decision-log.md#d-015-最終課題と発表でのllmの扱い) · [講義資料・演習対応表](course-materials-map.md) · [検証記録](local-demo-plan.md#実モデルを接続した結果2026-11-30)
+
+**外部公式資料（2026-11-30確認）**。OllamaのチャットAPIとJSON Schema指定を用い、Python標準ライブラリで接続先・タイムアウトを指定する。 [Ollama Chat API](https://docs.ollama.com/api/chat) · [Ollamaの構造化出力](https://docs.ollama.com/capabilities/structured-outputs) · [Python http.client](https://docs.python.org/3.13/library/http.client.html)
 
 ## 9. UI案
 

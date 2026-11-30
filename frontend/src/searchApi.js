@@ -60,8 +60,10 @@ export async function loadSearch(id, signal) {
   return requestSearch("/api/audio-search/", signal);
 }
 
-export function clarifySearch(filters, preference, signal) {
-  return request("/api/search-clarification/", signal, "POST", { ...filters, preference });
+export function clarifySearch(filters, preference, signal, useModel = false) {
+  return request("/api/search-clarification/", signal, "POST", {
+    ...filters, preference, use_model: useModel,
+  });
 }
 
 export function saveComparison(sessionId, feedback, signal) {
