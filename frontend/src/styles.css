@@ -1,0 +1,337 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #142b2b;
+  background: #f2f7f5;
+  line-height: 1.6;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 60rem;
+  margin: clamp(1.5rem, 6vh, 4rem) auto 0;
+  padding: 0 1rem 2rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(2rem, 6vw, 3rem);
+  letter-spacing: -0.06em;
+}
+
+section {
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #c7dcd5;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+section + section {
+  margin-top: 1rem;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.search-form label {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 0.25rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.search-form select,
+.search-form input,
+.comparison-options select,
+.comparison-reason textarea,
+.listening-feedback textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #58796f;
+  border-radius: 0.5rem;
+  color: inherit;
+  background-color: #fff;
+  font: inherit;
+}
+
+.search-form .preference-field {
+  flex-basis: 100%;
+}
+
+.clarification {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid #c7dcd5;
+  border-radius: 0.625rem;
+  background: #f2f7f5;
+}
+
+.clarification h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.search-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.secondary-button {
+  color: #17604a;
+  background: #fff;
+}
+
+.audio-comparison {
+  margin: 1rem 0 0;
+  background: #f2f7f5;
+}
+
+.listening-conversation {
+  margin-top: 1rem;
+}
+
+.listening-conversation h3 {
+  margin: 0 0 0.75rem;
+}
+
+.listening-history {
+  overflow-wrap: anywhere;
+  padding-inline-start: 1.5rem;
+}
+
+.listening-feedback {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.listening-feedback textarea {
+  resize: vertical;
+}
+
+#listening-example {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.audio-comparison h3,
+.comparison-record h4 {
+  margin: 0 0 0.5rem;
+}
+
+.audio-comparison fieldset {
+  min-width: 0;
+  margin: 0 0 0.65rem;
+  padding: 0;
+  border: 0;
+}
+
+.audio-comparison legend {
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.comparison-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.comparison-options label,
+.comparison-reason {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.comparison-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+}
+
+.comparison-reason textarea {
+  resize: vertical;
+}
+
+.comparison-record {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #c7dcd5;
+}
+
+.comparison-record p,
+.comparison-sound p {
+  margin: 0;
+}
+
+.saved-reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rerank-button {
+  margin-top: 0.65rem;
+}
+
+.search-status:empty {
+  margin: 0;
+}
+
+.search-notice {
+  display: block;
+}
+
+.audio-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audio-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #c7dcd5;
+  border-radius: 0.625rem;
+  overflow-wrap: anywhere;
+}
+
+.kind {
+  margin: 0 0 0.25rem;
+  color: #43645b;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.audio-card h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.match-reason {
+  margin-bottom: 0.75rem;
+  color: #17604a;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.audio-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.audio-preview p {
+  margin: 0;
+}
+
+.audio-card dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.audio-card dt {
+  color: #43645b;
+}
+
+.audio-card dd {
+  margin: 0;
+}
+
+.audio-card .credit-label,
+.audio-card .credit {
+  grid-column: 1 / -1;
+}
+
+.audio-card .credit-label {
+  margin-top: 0.35rem;
+}
+
+.audio-card a {
+  color: #17604a;
+  text-underline-offset: 0.2em;
+}
+
+.audio-card a:focus-visible {
+  outline: 2px solid #17604a;
+  outline-offset: 2px;
+}
+
+.review-note {
+  margin: 0.75rem 0 0;
+  color: #795225;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+.status {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.status[data-state="connected"] {
+  color: #17604a;
+}
+
+.status[data-state$="Error"] {
+  color: #902f28;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #17604a;
+  border-radius: 0.5rem;
+  color: #fff;
+  background: #17604a;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+.clarification h3:focus-visible {
+  outline: 2px solid #17604a;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.search-actions button[aria-disabled="true"],
+.listening-conversation button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
