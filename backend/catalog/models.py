@@ -36,11 +36,14 @@ class AudioItem(models.Model):
 
     code = models.SlugField(primary_key=True, max_length=32)
     source = models.ForeignKey(Source, on_delete=models.PROTECT)
+    external_id = models.CharField(max_length=200, null=True, blank=True)
     kind = models.CharField(max_length=3, choices=Kind.choices)
     category = models.CharField(max_length=16, choices=AudioCategory.choices, blank=True)
     title = models.CharField(max_length=200)
     creator = models.CharField(max_length=100, blank=True)
     source_url = models.URLField(max_length=500, validators=[validate_evidence_url])
+    tags = models.JSONField(default=list, blank=True)
+    description = models.TextField(max_length=2000, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -49,6 +52,10 @@ class AudioItem(models.Model):
             models.CheckConstraint(
                 condition=Q(kind__in=["bgm", "sfx"]),
                 name="audio_item_known_kind",
+            ),
+            models.CheckConstraint(
+                condition=Q(external_id__isnull=True) | ~Q(external_id=""),
+                name="audio_item_external_id_not_empty",
             ),
             models.CheckConstraint(
                 condition=~Q(title="") & ~Q(source_url=""),
@@ -61,6 +68,11 @@ class AudioItem(models.Model):
                     | Q(kind="sfx", category__in=AUDIO_CATEGORIES_BY_KIND["sfx"])
                 ),
                 name="audio_item_category_matches_kind",
+            ),
+            models.UniqueConstraint(
+                fields=["source", "external_id"],
+                condition=Q(external_id__isnull=False),
+                name="audio_item_source_external_id_unique",
             ),
         ]
 

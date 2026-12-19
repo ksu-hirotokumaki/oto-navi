@@ -66,6 +66,20 @@ export function clarifySearch(filters, preference, signal, useModel = false) {
   });
 }
 
+export async function askSearchAgent(filters, preference, signal, followUp) {
+  const result = await request("/api/search-agent/", signal, "POST", {
+    ...filters, preference, ...(followUp ? { follow_up: followUp } : {}),
+  });
+  const { kind, category } = result?.filters ?? {};
+  if (["", "bgm", "sfx"].includes(kind) && typeof category === "string") {
+    if (result.action === "search" && Array.isArray(result.results?.items)
+      && Array.isArray(result.results.categories)) return result;
+    if (result.action === "ask" && typeof result.question === "string" && result.question.trim()) return result;
+    if (result.action === "fallback" && typeof result.message === "string" && result.message.trim()) return result;
+  }
+  throw new Error("Invalid search agent response");
+}
+
 export function saveComparison(sessionId, feedback, signal) {
   return request(`${sessionUrl(sessionId)}comparisons/`, signal, "POST", feedback);
 }

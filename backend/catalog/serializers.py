@@ -1,6 +1,8 @@
 from django.urls import reverse
+from django.utils.functional import cached_property
 from rest_framework import serializers
 
+from .catalog_previews import load_catalog_preview_records
 from .license import audio_license, safe_public_url
 from .listening import REPLIES
 from .local_audio import local_audio_file
@@ -15,7 +17,10 @@ class AudioItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = AudioItem
-        fields = ["code", "kind", "title", "creator", "source", "source_url", "license"]
+        fields = [
+            "code", "external_id", "kind", "title", "creator", "source", "source_url",
+            "tags", "description", "license",
+        ]
 
     def get_source_url(self, item):
         return safe_public_url(item.source_url)
@@ -46,8 +51,16 @@ class AudioSearchItemSerializer(AudioItemSerializer):
             *AudioItemSerializer.Meta.fields, "category", "category_label", "preview_url",
         ]
 
+    @cached_property
+    def catalog_preview_records(self):
+        return load_catalog_preview_records()
+
     def get_preview_url(self, item):
-        if local_audio_file(item, self.get_license(item)["status"]):
+        license_status = self.get_license(item)["status"]
+        records = None
+        if item.external_id is not None and license_status == "verified":
+            records = self.catalog_preview_records
+        if local_audio_file(item, license_status, catalog_records=records):
             return reverse("audio_preview", kwargs={"code": item.code})
         return None
 

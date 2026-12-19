@@ -1,5 +1,7 @@
 from django.urls import path
 
+from catalog.exploration_agent_views import search_agent
+
 from catalog.session_views import (
     search_session_comparisons,
     search_session_create,
@@ -16,6 +18,7 @@ urlpatterns = [
     path("api/audio-items/", audio_list, name="audio_list"),
     path("api/audio-items/<slug:code>/preview/", audio_preview, name="audio_preview"),
     path("api/audio-search/", audio_search, name="audio_search"),
+    path("api/search-agent/", search_agent, name="search_agent"),
     path("api/search-clarification/", search_clarification, name="search_clarification"),
     path("api/search-sessions/", search_session_create, name="search_session_create"),
     path(

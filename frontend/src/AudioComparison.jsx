@@ -19,24 +19,25 @@ function ComparisonSound({ item, side, preview, togglePreview }) {
 }
 
 export default function AudioComparison({
-  items, session, latestComparison, listeningRanking, preview, togglePreview, stopPreview, applyComparison,
+  items, session, latestComparison, initialComparison, listeningRanking, preview, togglePreview,
+  stopPreview, applyComparison, onSaved, disabled = false,
 }) {
   const playable = items.filter((item) => item.preview_url);
   const choices = playable.filter((item) =>
     playable.some((other) => other.code !== item.code && other.kind === item.kind),
   );
-  const initialLeft = choices.find((item) => item.code === latestComparison?.left.code) ?? choices[0];
+  const initialLeft = choices.find((item) => item.code === initialComparison?.left.code) ?? choices[0];
   const initialRightChoices = choices.filter(
     (item) => item.kind === initialLeft?.kind && item.code !== initialLeft?.code,
   );
   const initialRight = initialRightChoices.find(
-    (item) => item.code === latestComparison?.right.code,
+    (item) => item.code === initialComparison?.right.code,
   ) ?? initialRightChoices[0];
   const [leftId, setLeftId] = useState(initialLeft?.code ?? "");
   const [rightId, setRightId] = useState(initialRight?.code ?? "");
   const [winner, setWinner] = useState("");
   const [reason, setReason] = useState("");
-  const [saved, setSaved] = useState(latestComparison);
+  const [saved, setSaved] = useState(initialComparison);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -77,7 +78,7 @@ export default function AudioComparison({
 
   async function submitFeedback(event) {
     event.preventDefault();
-    if (activeRequest.current || !left || !right || !winner || !reason.trim()) return;
+    if (disabled || activeRequest.current || !left || !right || !winner || !reason.trim()) return;
 
     const values = {
       revision: session.revision,
@@ -103,6 +104,7 @@ export default function AudioComparison({
       );
       if (activeRequest.current !== controller) return;
       setSaved(feedback);
+      onSaved(session, feedback);
       setWinner("");
       setReason("");
       pendingFeedback.current = null;
@@ -131,7 +133,7 @@ export default function AudioComparison({
       <h3 id="comparison-heading">A/B比較</h3>
       {left && right && (
         <form onSubmit={submitFeedback}>
-          <fieldset disabled={saving}>
+          <fieldset disabled={saving || disabled}>
             <legend>聞き比べる音源</legend>
             <div className="comparison-options">
               <label>
@@ -154,7 +156,7 @@ export default function AudioComparison({
               <ComparisonSound item={right} side="B" preview={preview} togglePreview={togglePreview} />
             </div>
           </fieldset>
-          <fieldset disabled={saving}>
+          <fieldset disabled={saving || disabled}>
             <legend>どちらが希望に近いですか？</legend>
             <label className="comparison-choice">
               <input type="radio" name="comparison-choice" value="a" required
@@ -172,7 +174,9 @@ export default function AudioComparison({
                 onChange={(event) => setReason(event.target.value)} />
             </label>
           </fieldset>
-          <button type="submit" aria-disabled={saving || !winner || !reason.trim()}>選択と理由を保存</button>
+          <button type="submit" disabled={disabled} aria-disabled={saving || disabled || !winner || !reason.trim()}>
+            選択と理由を保存
+          </button>
         </form>
       )}
       <p className="search-status" role="status" aria-atomic="true">{message}</p>
@@ -180,10 +184,12 @@ export default function AudioComparison({
       {saved && (
         <div className="comparison-record">
           <h4>最後の比較記録</h4>
-          <p>{saved.winner.toUpperCase()}　{selected.title}</p>
+          <p>A：{saved.left.title}</p>
+          <p>B：{saved.right.title}</p>
+          <p>選択：{saved.winner.toUpperCase()}　{selected.title}</p>
           <p className="saved-reason">{saved.reason}</p>
           {canApply ? (
-            <button type="button" className="rerank-button" onClick={applyComparison} disabled={saving}>
+            <button type="button" className="rerank-button" onClick={applyComparison} disabled={saving || disabled}>
               選んだ理由で再検索
             </button>
           ) : <p>この比較のあとに送った感想が、現在の順位に反映されています。</p>}
