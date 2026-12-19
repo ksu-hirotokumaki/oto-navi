@@ -1,13 +1,22 @@
 import { useEffect, useRef, useState } from "react";
+import AgentQuestion from "./AgentQuestion";
 import AudioCard from "./AudioCard";
 import AudioComparison from "./AudioComparison.jsx";
 import ListeningConversation from "./ListeningConversation";
 import SearchClarification from "./SearchClarification";
 import { kindLabels } from "./catalogTypes";
 import {
-  clarifySearch, loadSearch, rememberSearch, savedSearchId, saveListeningFeedback, saveSearch,
+  askSearchAgent, clarifySearch, loadSearch, rememberSearch, savedSearchId, saveListeningFeedback, saveSearch,
 } from "./searchApi.js";
 import useAudioPreview from "./useAudioPreview";
+
+function revealKeyboardTextarea(event) {
+  const field = event.target;
+  if (!(field instanceof HTMLTextAreaElement) || !field.matches(":focus-visible")) return;
+  window.requestAnimationFrame(() => {
+    if (document.activeElement === field) field.scrollIntoView({ block: "nearest" });
+  });
+}
 
 export default function AudioCatalog() {
   const [result, setResult] = useState({ status: "loading" });
@@ -22,6 +31,8 @@ export default function AudioCatalog() {
   const { preview, togglePreview, stopPreview } = useAudioPreview();
   const pending = result.status === "loading";
   const question = result.status === "question" ? result.question : null;
+  const agentFallback = result.status === "loaded" ? result.agentFallback : null;
+  const showAgentFallback = agentFallback && !agentFallback.dismissed;
   const canSearch = Boolean(result.items) && !pending && !question;
   const canAskModel = canSearch && Boolean(preference.trim());
   const categories = result.categories ?? [];
@@ -29,7 +40,7 @@ export default function AudioCatalog() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), job.useModel ? 11000 : 4000);
+    const timeout = window.setTimeout(() => controller.abort(), job.type === "agent" ? 11000 : 4000);
     let active = true;
 
     async function loadCatalog() {
@@ -37,8 +48,34 @@ export default function AudioCatalog() {
         const signal = controller.signal;
         let filters = job.filters;
         let notice = job.notice;
+        let agentResults;
+        if (job.type === "agent") {
+          let decision;
+          try {
+            decision = await askSearchAgent(filters, job.preference, signal, job.followUp);
+          } catch {
+            if (!active) return;
+            decision = { action: "fallback", message: "AIとの通信に失敗しました。手動検索を続けられます。" };
+          }
+          if (!active) return;
+          if (decision.action === "fallback") {
+            setResult((previous) => ({
+              ...previous, status: "loaded", question: null, errorStatus: undefined,
+              agentFallback: { message: decision.message, answer: job.followUp?.answer },
+            }));
+            return;
+          }
+          if (decision.action === "ask") {
+            setResult((previous) => ({
+              ...previous, status: "question", question: { agent: true, prompt: decision.question },
+            }));
+            return;
+          }
+          filters = decision.filters;
+          agentResults = decision.results;
+        }
         if (job.type === "clarify") {
-          const decision = await clarifySearch(filters, job.preference, signal, job.useModel);
+          const decision = await clarifySearch(filters, job.preference, signal);
           if (!active) return;
           if (decision.action === "ask") {
             setResult((previous) => ({ ...previous, status: "question", question: decision }));
@@ -59,13 +96,18 @@ export default function AudioCatalog() {
           if (!data.listening_ranking?.message.endsWith(reply)) notice = reply;
         } else {
           data = await saveSearch({ ...job, filters }, signal);
+          // A saved comparison or listening feedback can reorder the same catalog candidates.
+          if (agentResults && !data.listening_ranking && !data.feedback_ranking) {
+            const { items, categories, match_reason, empty_reason } = agentResults;
+            data = { ...data, items, categories, match_reason, empty_reason };
+          }
         }
         if (active) {
           rememberSearch(data.session?.id);
           setKind(data.session?.kind ?? "");
           setCategory(data.session?.category ?? "");
           setPreference("");
-          const filtersChanged = (job.type === "save" || job.type === "clarify")
+          const filtersChanged = (job.type === "save" || job.type === "clarify" || job.type === "agent")
             && data.session?.revision !== job.session?.revision;
           if (job.type === "listen" || data.session?.id !== job.id || filtersChanged) {
             setListeningText("");
@@ -98,17 +140,20 @@ export default function AudioCatalog() {
   function run(nextJob) {
     if (pending) return;
     stopPreview();
-    setResult((previous) => ({ ...previous, status: "loading" }));
+    setResult((previous) => ({ ...previous, status: "loading", agentFallback: null }));
     setJob(nextJob);
   }
 
-  function runSearch(filters, { text = "", notice = "", useModel = false } = {}) {
+  function runSearch(filters, { text = "", notice = "", agent = false, followUp } = {}) {
     const session = result.session;
-    const retryingCreate = (job.type === "clarify" || job.type === "save") && !job.session
+    const type = agent ? "agent" : text ? "clarify" : "save";
+    const retryingCreate = job.type === type && !job.session
       && job.filters.kind === filters.kind && job.filters.category === filters.category
-      && job.preference === text;
+      && job.preference === text
+      && job.followUp?.question === followUp?.question
+      && job.followUp?.answer === followUp?.answer;
     const id = session?.id ?? (retryingCreate ? job.id : window.crypto.randomUUID());
-    run({ type: text ? "clarify" : "save", id, session, filters, preference: text, notice, useModel });
+    run({ type, id, session, filters, preference: text, notice, followUp });
   }
 
   function changeKind(event) {
@@ -125,7 +170,14 @@ export default function AudioCatalog() {
 
   function askModel() {
     if (!canAskModel) return;
-    runSearch({ kind, category }, { text: preference.trim(), useModel: true });
+    runSearch({ kind, category }, { text: preference.trim(), agent: true });
+    resultStatus.current?.focus();
+  }
+
+  function answerAgentQuestion(answer) {
+    runSearch(job.filters, {
+      text: job.preference, agent: true, followUp: { question: question.prompt, answer },
+    });
     resultStatus.current?.focus();
   }
 
@@ -137,12 +189,19 @@ export default function AudioCatalog() {
   }
 
   function cancelQuestion() {
-    if (!question.agent_message) {
+    if (!question.agent && !question.agent_message) {
       setKind(result.session?.kind ?? "");
       setCategory(result.session?.category ?? "");
       setPreference("");
     }
     setResult((previous) => ({ ...previous, status: "loaded", question: null }));
+    searchButton.current?.focus();
+  }
+
+  function returnToManualSearch() {
+    setResult((previous) => ({
+      ...previous, agentFallback: { ...previous.agentFallback, dismissed: true },
+    }));
     searchButton.current?.focus();
   }
 
@@ -156,6 +215,13 @@ export default function AudioCatalog() {
     if (!result.session || pending) return;
     run({ type: "load", id: result.session.id });
     resultStatus.current?.focus();
+  }
+
+  function rememberComparison(session, comparison) {
+    setResult((previous) => {
+      if (previous.session?.id !== session.id || previous.session.revision !== session.revision) return previous;
+      return { ...previous, savedComparison: comparison };
+    });
   }
 
   function submitListeningFeedback(event) {
@@ -174,15 +240,20 @@ export default function AudioCatalog() {
 
   const restoreRequired = result.errorStatus === 409 || result.errorStatus === 404;
   const listeningFailed = result.status === "error" && job.type === "listen";
+  const savedComparison = result.savedComparison ?? result.latest_comparison;
+  const showSavedComparison = result.status === "error" && !restoreRequired && !listeningFailed
+    && result.session?.id === job.id && Boolean(savedComparison);
   const ranking = result.listening_ranking ?? result.feedback_ranking;
   const listeningHistory = result.listening_history ?? [];
   let resultMessage = "";
   if (pending) {
-    if (job.useModel) resultMessage = "AIが検索条件を確認しています。";
+    if (job.type === "agent") resultMessage = "AIが検索条件を確認しています。";
     else if (job.type === "listen") resultMessage = "感想を保存しています。";
     else resultMessage = "音源を読み込んでいます。";
   } else if (question) {
     resultMessage = "確認する項目が1つあります。";
+  } else if (showAgentFallback) {
+    resultMessage = `AIの相談を続けられませんでした。${agentFallback.message}`;
   } else if (result.status === "loaded") {
     if (result.items.length) {
       resultMessage = `${result.items.length}件の音源`;
@@ -194,7 +265,7 @@ export default function AudioCatalog() {
   }
 
   return (
-    <section aria-labelledby="catalog-heading">
+    <section aria-labelledby="catalog-heading" onFocus={revealKeyboardTextarea}>
       <h2 id="catalog-heading">音源カタログ</h2>
       <form className="search-form" onSubmit={submitSearch}>
         <label>
@@ -258,13 +329,27 @@ export default function AudioCatalog() {
           <span className="search-notice">{ranking.message}</span>
         )}
       </p>
-      {question && (
+      {question?.agent && (
+        <AgentQuestion
+          prompt={question.prompt}
+          headingRef={questionHeading}
+          onAnswer={answerAgentQuestion}
+          onCancel={cancelQuestion}
+        />
+      )}
+      {question && !question.agent && (
         <SearchClarification
           question={question}
           headingRef={questionHeading}
           onSelect={answerQuestion}
           onCancel={cancelQuestion}
         />
+      )}
+      {agentFallback?.answer && <p>質問への回答　{agentFallback.answer}</p>}
+      {showAgentFallback && (
+        <button type="button" className="secondary-button" onClick={returnToManualSearch}>
+          手動検索に戻る
+        </button>
       )}
       {result.status === "error" && (
         <>
@@ -305,17 +390,21 @@ export default function AudioCatalog() {
           onSubmit={submitListeningFeedback}
         />
       )}
-      {result.status === "loaded" && result.session && (
+      {result.session && (result.status === "loaded" || question?.agent
+        || pending && job.type === "agent" || showSavedComparison) && (
         <AudioComparison
           key={`${result.session.id}:${result.session.revision}`}
           items={result.items}
           session={result.session}
           latestComparison={result.latest_comparison}
+          initialComparison={showSavedComparison ? savedComparison : result.latest_comparison}
           listeningRanking={Boolean(result.listening_ranking)}
           preview={preview}
           togglePreview={togglePreview}
           stopPreview={stopPreview}
           applyComparison={applyComparison}
+          onSaved={rememberComparison}
+          disabled={!canSearch || showSavedComparison}
         />
       )}
     </section>

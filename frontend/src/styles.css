@@ -316,6 +316,10 @@ button {
   cursor: pointer;
 }
 
+:where(button, select, input, textarea, .audio-card a) {
+  scroll-margin-block: 0.75rem;
+}
+
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,

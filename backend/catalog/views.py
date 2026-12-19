@@ -64,9 +64,8 @@ def audio_preview(_request, code):
     preview = local_audio_file(item, license_status)
     if preview is None:
         raise Http404
-    path, content_type = preview
     try:
-        audio_file = path.open("rb")
-    except (FileNotFoundError, PermissionError) as error:
+        audio_file = preview.open()
+    except OSError as error:
         raise Http404 from error
-    return FileResponse(audio_file, content_type=content_type)
+    return FileResponse(audio_file, content_type=preview.content_type)

@@ -40,6 +40,9 @@ def record_comparison(session, *, comparison_id, revision, left_id, right_id, wi
         left, right = candidates.get(left_id), candidates.get(right_id)
         if left is None or right is None or left.kind != right.kind:
             raise ValidationError({"pair": "現在の検索から同じ種類の音源を2件選んでください。"})
-        if not all(local_audio_file(item, audio_license(item)["status"]) for item in (left, right)):
+        if not all(
+            local_audio_file(item, audio_license(item)["status"], verify_contents=True)
+            for item in (left, right)
+        ):
             raise ValidationError({"pair": "試聴できる音源を2件選んでください。"})
         return ComparisonFeedback.objects.create(pk=comparison_id, **fields), True
