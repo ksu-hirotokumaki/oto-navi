@@ -23,7 +23,7 @@ export default function AgentQuestion({ prompt, headingRef, onAnswer, onCancel }
       <form className="search-form" onSubmit={submit}>
         <label className="preference-field">
           質問への回答
-          <input type="text" value={answer} maxLength={200} required
+          <input className="search-text-input" type="text" value={answer} maxLength={200} required
             onChange={(event) => setAnswer(event.target.value)} />
         </label>
         <div className="search-actions">

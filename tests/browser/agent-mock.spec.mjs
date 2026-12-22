@@ -152,6 +152,22 @@ async function tabTo(page, target, key = "Tab") {
   await expect(target).toBeFocused();
 }
 
+function inputAppearance(input) {
+  return input.evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      boxSizing: style.boxSizing,
+      minHeight: style.minHeight,
+      padding: style.padding,
+      border: style.border,
+      borderRadius: style.borderRadius,
+      color: style.color,
+      backgroundColor: style.backgroundColor,
+      font: style.font,
+    };
+  });
+}
+
 test.beforeEach(async ({ context, baseURL }) => {
   const origin = new URL(baseURL).origin;
   await context.route("**/*", route => new URL(route.request().url()).origin === origin
@@ -365,51 +381,79 @@ for (const { preference, reason } of agentFailures) {
   });
 }
 
-test.describe("QA-01-4 narrow keyboard flow", () => {
-  test.use({ viewport: { width: 320, height: 750 } });
+for (const viewport of [{ width: 1280, height: 800 }, { width: 320, height: 750 }]) {
+  test.describe(`QA-01-4 / UI-01 keyboard flow at ${viewport.width}px`, () => {
+    test.use({ viewport });
 
-  test("consult, answer, play, stop and return without horizontal scrolling", async ({ page }) => {
-    const scenario = scenarios[0];
-    const { ui, expected } = await setup(page, scenario);
-    const noHorizontalScroll = async () => {
-      const size = await page.evaluate(() => ({
-        width: innerWidth,
-        client: document.documentElement.clientWidth,
-        scroll: document.documentElement.scrollWidth,
-      }));
-      expect(size.width).toBe(320);
-      expect(size.scroll).toBe(size.client);
-    };
-    await tabTo(page, ui.preference);
-    await page.keyboard.insertText(scenario.preference);
-    await expect(ui.preference).toHaveValue(scenario.preference);
-    await noHorizontalScroll();
-    await tabTo(page, ui.agent);
-    await page.keyboard.press("Enter");
-    const question = page.getByRole("heading", { name: scenario.question, exact: true });
-    await expect(question).toBeFocused();
-    await noHorizontalScroll();
-    await page.keyboard.press("Tab");
-    await expect(ui.answer).toBeFocused();
-    await page.keyboard.insertText(scenario.answer);
-    await tabTo(page, ui.continue);
-    await page.keyboard.press("Enter");
-    await expect(ui.preference).toHaveValue("");
-    await expectCandidates(page, expected);
-    await noHorizontalScroll();
-    await playAndStop(page, expected.find(({ code }) => code === scenario.preview), true);
+    test("consult, answer, play, stop and return without horizontal scrolling", async ({ page }) => {
+      const scenario = scenarios[0];
+      const { ui, expected } = await setup(page, scenario);
+      const noHorizontalScroll = async () => {
+        const size = await page.evaluate(() => ({
+          width: innerWidth,
+          client: document.documentElement.clientWidth,
+          scroll: document.documentElement.scrollWidth,
+        }));
+        expect(size.width).toBe(viewport.width);
+        expect(size.scroll).toBe(size.client);
+      };
+      await tabTo(page, ui.preference);
+      await page.keyboard.insertText(scenario.preference);
+      await expect(ui.preference).toHaveValue(scenario.preference);
+      const searchInputStyle = await inputAppearance(ui.preference);
+      await expect(ui.preference).toHaveCSS("outline-style", "solid");
+      await noHorizontalScroll();
+      await tabTo(page, ui.agent);
+      await page.keyboard.press("Enter");
+      const question = page.getByRole("heading", { name: scenario.question, exact: true });
+      await expect(question).toBeFocused();
+      await expect(question).toHaveCSS("outline-style", "solid");
+      await noHorizontalScroll();
+      await page.keyboard.press("Tab");
+      await expect(ui.answer).toBeFocused();
+      await expect(ui.answer).toHaveCSS("outline-style", "solid");
+      await expect(ui.answer).toHaveAttribute("maxlength", "200");
+      await expect(ui.answer).toHaveAttribute("required", "");
+      expect(await inputAppearance(ui.answer)).toEqual(searchInputStyle);
+      await expect(ui.continue).toHaveAttribute("aria-disabled", "true");
+      const callsBeforeBlankAnswer = await mockCalls(page);
+      await page.keyboard.insertText(" ");
+      await page.keyboard.press("Tab");
+      await expect(ui.continue).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(question).toBeVisible();
+      expect(await mockCalls(page)).toEqual(callsBeforeBlankAnswer);
+      await page.keyboard.press("Shift+Tab");
+      await expect(ui.answer).toBeFocused();
+      await page.keyboard.insertText(scenario.answer);
+      await noHorizontalScroll();
+      await page.keyboard.press("Tab");
+      await expect(ui.continue).toBeFocused();
+      await expect(ui.continue).toHaveAttribute("aria-disabled", "false");
+      const response = agentResponse(page);
+      await page.keyboard.press("Enter");
+      const reply = await response;
+      expect(reply.status()).toBe(200);
+      expect(reply.request().postDataJSON().follow_up).toEqual({
+        question: scenario.question, answer: scenario.answer,
+      });
+      await expect(ui.preference).toHaveValue("");
+      await expectCandidates(page, expected);
+      await noHorizontalScroll();
+      await playAndStop(page, expected.find(({ code }) => code === scenario.preview), true);
 
-    await tabTo(page, ui.preference, "Shift+Tab");
-    await page.keyboard.insertText(fallbackText);
-    await tabTo(page, ui.agent);
-    await page.keyboard.press("Enter");
-    await expect(ui.status).toContainText("現在の条件を使って手動検索を続けられます。");
-    await noHorizontalScroll();
-    await tabTo(page, ui.manual);
-    await page.keyboard.press("Enter");
-    await expect(ui.submit).toBeFocused();
-    await expect(ui.preference).toHaveValue(fallbackText);
-    await expectFilters(ui, scenario);
-    await noHorizontalScroll();
+      await tabTo(page, ui.preference, "Shift+Tab");
+      await page.keyboard.insertText(fallbackText);
+      await tabTo(page, ui.agent);
+      await page.keyboard.press("Enter");
+      await expect(ui.status).toContainText("現在の条件を使って手動検索を続けられます。");
+      await noHorizontalScroll();
+      await tabTo(page, ui.manual);
+      await page.keyboard.press("Enter");
+      await expect(ui.submit).toBeFocused();
+      await expect(ui.preference).toHaveValue(fallbackText);
+      await expectFilters(ui, scenario);
+      await noHorizontalScroll();
+    });
   });
-});
+}

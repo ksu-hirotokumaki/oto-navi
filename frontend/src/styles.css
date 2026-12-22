@@ -1,7 +1,26 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color: #142b2b;
-  background: #f2f7f5;
+  --color-text: #142b2b;
+  --color-text-muted: #43645b;
+  --color-background: #f2f7f5;
+  --color-surface: #fff;
+  --color-action: #17604a;
+  --color-on-action: #fff;
+  --color-focus: var(--color-action);
+  --color-border: #c7dcd5;
+  --color-input-border: #58796f;
+  --space-section: 1rem;
+  --space-content-gap: 0.75rem;
+  --space-control-gap: 0.5rem;
+  --space-label-gap: 0.25rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.625rem;
+  --font-family-base: system-ui, sans-serif;
+  --font-size-supporting: 0.875rem;
+  --font-weight-label: 600;
+
+  font-family: var(--font-family-base);
+  color: var(--color-text);
+  background: var(--color-background);
   line-height: 1.6;
 }
 
@@ -23,33 +42,33 @@ h1 {
 
 section {
   padding: clamp(1rem, 4vw, 2rem);
-  border: 1px solid #c7dcd5;
+  border: 1px solid var(--color-border);
   border-radius: 1rem;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 section + section {
-  margin-top: 1rem;
+  margin-top: var(--space-section);
 }
 
 .search-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: var(--space-content-gap);
+  margin-bottom: var(--space-section);
 }
 
 .search-form label {
   display: grid;
   flex: 1 1 12rem;
-  gap: 0.25rem;
+  gap: var(--space-label-gap);
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-label);
 }
 
 .search-form select,
-.search-form input,
+.search-text-input,
 .comparison-options select,
 .comparison-reason textarea,
 .listening-feedback textarea {
@@ -57,10 +76,10 @@ section + section {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.45rem 0.55rem;
-  border: 1px solid #58796f;
-  border-radius: 0.5rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-control);
   color: inherit;
-  background-color: #fff;
+  background-color: var(--color-surface);
   font: inherit;
 }
 
@@ -69,40 +88,40 @@ section + section {
 }
 
 .clarification {
-  padding: 1rem;
-  margin-bottom: 1rem;
-  border: 1px solid #c7dcd5;
-  border-radius: 0.625rem;
-  background: #f2f7f5;
+  padding: var(--space-section);
+  margin-bottom: var(--space-section);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-background);
 }
 
 .clarification h3 {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-content-gap);
   font-size: 1rem;
 }
 
 .search-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-control-gap);
 }
 
 .secondary-button {
-  color: #17604a;
-  background: #fff;
+  color: var(--color-action);
+  background: var(--color-surface);
 }
 
 .audio-comparison {
-  margin: 1rem 0 0;
-  background: #f2f7f5;
+  margin: var(--space-section) 0 0;
+  background: var(--color-background);
 }
 
 .listening-conversation {
-  margin-top: 1rem;
+  margin-top: var(--space-section);
 }
 
 .listening-conversation h3 {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-content-gap);
 }
 
 .listening-history {
@@ -112,7 +131,7 @@ section + section {
 
 .listening-feedback {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-label-gap);
 }
 
 .listening-feedback textarea {
@@ -120,8 +139,8 @@ section + section {
 }
 
 #listening-example {
-  margin: 0.25rem 0 0.75rem;
-  font-size: 0.875rem;
+  margin: var(--space-label-gap) 0 var(--space-content-gap);
+  font-size: var(--font-size-supporting);
 }
 
 .audio-comparison h3,
@@ -138,26 +157,26 @@ section + section {
 
 .audio-comparison legend {
   margin-bottom: 0.35rem;
-  font-weight: 600;
+  font-weight: var(--font-weight-label);
 }
 
 .comparison-options {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-control-gap);
+  margin-bottom: var(--space-control-gap);
 }
 
 .comparison-options label,
 .comparison-reason {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-label-gap);
 }
 
 .comparison-choice {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-control-gap);
   min-height: 2rem;
 }
 
@@ -166,9 +185,9 @@ section + section {
 }
 
 .comparison-record {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #c7dcd5;
+  margin-top: var(--space-content-gap);
+  padding-top: var(--space-content-gap);
+  border-top: 1px solid var(--color-border);
 }
 
 .comparison-record p,
@@ -196,7 +215,7 @@ section + section {
 .audio-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
-  gap: 0.75rem;
+  gap: var(--space-content-gap);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -204,38 +223,38 @@ section + section {
 
 .audio-card {
   min-width: 0;
-  padding: 1rem;
-  border: 1px solid #c7dcd5;
-  border-radius: 0.625rem;
+  padding: var(--space-section);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
   overflow-wrap: anywhere;
 }
 
 .kind {
-  margin: 0 0 0.25rem;
-  color: #43645b;
-  font-size: 0.875rem;
-  font-weight: 600;
+  margin: 0 0 var(--space-label-gap);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-supporting);
+  font-weight: var(--font-weight-label);
 }
 
 .audio-card h3 {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-content-gap);
   font-size: 1rem;
 }
 
 .match-reason {
-  margin-bottom: 0.75rem;
-  color: #17604a;
-  font-size: 0.875rem;
-  font-weight: 600;
+  margin-bottom: var(--space-content-gap);
+  color: var(--color-action);
+  font-size: var(--font-size-supporting);
+  font-weight: var(--font-weight-label);
 }
 
 .audio-preview {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  font-size: 0.875rem;
+  gap: var(--space-control-gap);
+  margin-bottom: var(--space-content-gap);
+  font-size: var(--font-size-supporting);
 }
 
 .audio-preview p {
@@ -245,13 +264,13 @@ section + section {
 .audio-card dl {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.25rem 0.75rem;
+  gap: var(--space-label-gap) var(--space-content-gap);
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-supporting);
 }
 
 .audio-card dt {
-  color: #43645b;
+  color: var(--color-text-muted);
 }
 
 .audio-card dd {
@@ -268,17 +287,17 @@ section + section {
 }
 
 .audio-card a {
-  color: #17604a;
+  color: var(--color-action);
   text-underline-offset: 0.2em;
 }
 
 .audio-card a:focus-visible {
-  outline: 2px solid #17604a;
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .review-note {
-  margin: 0.75rem 0 0;
+  margin: var(--space-content-gap) 0 0;
   color: #795225;
 }
 
@@ -298,7 +317,7 @@ p {
 }
 
 .status[data-state="connected"] {
-  color: #17604a;
+  color: var(--color-action);
 }
 
 .status[data-state$="Error"] {
@@ -308,10 +327,10 @@ p {
 button {
   min-height: 2.75rem;
   padding: 0.5rem 0.9rem;
-  border: 1px solid #17604a;
-  border-radius: 0.5rem;
-  color: #fff;
-  background: #17604a;
+  border: 1px solid var(--color-action);
+  border-radius: var(--radius-control);
+  color: var(--color-on-action);
+  background: var(--color-action);
   font: inherit;
   cursor: pointer;
 }
@@ -325,7 +344,7 @@ select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 .clarification h3:focus-visible {
-  outline: 2px solid #17604a;
+  outline: 2px solid var(--color-focus);
   outline-offset: 3px;
 }
 

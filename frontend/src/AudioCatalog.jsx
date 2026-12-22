@@ -293,6 +293,7 @@ export default function AudioCatalog() {
         <label className="preference-field">
           希望（自由入力・任意）
           <input
+            className="search-text-input"
             type="text"
             value={preference}
             maxLength={200}
