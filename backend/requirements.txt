@@ -1,0 +1,6 @@
+Django==5.2.19
+djangorestframework==3.18.3
+
+# Django dependencies verified in the local setup
+asgiref==3.13.0
+sqlparse==0.6.1
