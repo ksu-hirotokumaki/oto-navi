@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "bgm-lydian-en",
+      "query": "Lydian soundtrack",
+      "filters": {
+        "kind": "bgm"
+      },
+      "expected_codes": [
+        "CAT2-B01"
+      ]
+    },
+    {
+      "id": "bgm-lydian-ja",
+      "query": "リディアンのゲーム音楽",
+      "filters": {
+        "kind": "bgm"
+      },
+      "expected_codes": [
+        "CAT2-B01"
+      ]
+    },
+    {
+      "id": "bgm-mixolydian-en",
+      "query": "Mixolydian game boy",
+      "filters": {
+        "kind": "bgm",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2-B02"
+      ]
+    },
+    {
+      "id": "bgm-mixolydian-ja",
+      "query": "ミクソリディアンのゲーム音楽",
+      "filters": {
+        "kind": "bgm",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2-B02"
+      ]
+    },
+    {
+      "id": "sfx-click-fullwidth",
+      "query": "ＵＩのクリック音",
+      "filters": {
+        "kind": "sfx",
+        "category": "button"
+      },
+      "expected_codes": [
+        "CAT2-S01",
+        "CAT2-S02"
+      ]
+    },
+    {
+      "id": "sfx-click-en",
+      "query": "click",
+      "filters": {
+        "kind": "sfx",
+        "category": "button"
+      },
+      "expected_codes": [
+        "CAT2-S01",
+        "CAT2-S02"
+      ]
+    },
+    {
+      "id": "sfx-confirm-paraphrase",
+      "query": "決定したことを知らせる音",
+      "filters": {
+        "kind": "sfx",
+        "category": "button"
+      },
+      "expected_codes": [
+        "CAT2-S03",
+        "CAT2-S04"
+      ]
+    },
+    {
+      "id": "sfx-confirm-en",
+      "query": "confirmation",
+      "filters": {
+        "kind": "sfx",
+        "category": "button"
+      },
+      "expected_codes": [
+        "CAT2-S03",
+        "CAT2-S04"
+      ]
+    },
+    {
+      "id": "required-wood-mallet",
+      "query": "クリック",
+      "filters": {
+        "kind": "bgm",
+        "category": "wood_mallet"
+      },
+      "expected_codes": []
+    },
+    {
+      "id": "sfx-confirm-verified",
+      "query": "確認音",
+      "filters": {
+        "kind": "sfx",
+        "category": "button",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2-S03",
+        "CAT2-S04"
+      ]
+    },
+    {
+      "id": "empty-query",
+      "query": "　 ",
+      "filters": {},
+      "expected_codes": []
+    },
+    {
+      "id": "bgm-quiet-piano",
+      "query": "穏やかなピアノ独奏",
+      "filters": {
+        "kind": "bgm",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2B-B01"
+      ]
+    },
+    {
+      "id": "bgm-relaxed-beat",
+      "query": "心地よい日常のゆったりしたビート",
+      "filters": {
+        "kind": "bgm",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2B-B02"
+      ]
+    },
+    {
+      "id": "sfx-page-turn",
+      "query": "紙のページをめくる",
+      "filters": {
+        "kind": "sfx",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2B-S09"
+      ]
+    },
+    {
+      "id": "sfx-retro-laser",
+      "query": "retro laser shot",
+      "filters": {
+        "kind": "sfx",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2B-S16"
+      ]
+    },
+    {
+      "id": "sfx-8bit-coin",
+      "query": "コインを拾う8ビット音",
+      "filters": {
+        "kind": "sfx",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2B-S01"
+      ]
+    },
+    {
+      "id": "sfx-level-up",
+      "query": "キャラが一段階強くなったと知らせる音",
+      "filters": {
+        "kind": "sfx",
+        "license_verified": true
+      },
+      "expected_codes": [
+        "CAT2B-S03"
+      ]
+    },
+    {
+      "id": "sfx-wet-road",
+      "query": "雨に濡れた路面を歩く",
+      "filters": {
+        "kind": "sfx",
+        "license_verified": true
+      },
+      "expected_codes": []
+    }
+  ]
+}
