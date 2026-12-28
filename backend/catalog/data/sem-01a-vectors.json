@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "fixture",
+  "model": "fixture-token-hash-v1",
+  "dimensions": 8,
+  "items": [
+    {"code":"B01","model":"fixture-token-hash-v1","document_version":1,"content_hash":"312003a6f33ea56b9710de9489ff1f64c213399b73a3b46d497e42dd400e5354","vector":[0,0,1,1,1,0,0,0]},
+    {"code":"B02","model":"fixture-token-hash-v1","document_version":1,"content_hash":"1849918e2c10bf403254219a77646e9aa7b05c9bdcc6b74634393e664c77ab66","vector":[0,0,1,0,2,0,0,0]},
+    {"code":"B03","model":"fixture-token-hash-v1","document_version":1,"content_hash":"6a101c9c00cadea3be0412fa05215c13576f9e8296c24fe41a9bc8d7613d8261","vector":[2,0,1,0,0,0,0,0]},
+    {"code":"B04","model":"fixture-token-hash-v1","document_version":1,"content_hash":"c093259abd34bb851afdd53a381018ab42f93c3a1d626e85a47705b071b2b9b3","vector":[1,0,1,0,0,0,0,1]},
+    {"code":"CAT2-B01","model":"fixture-token-hash-v1","document_version":1,"content_hash":"a216a2fa2d732ced2650484561e24d587e56f364c312d4a109cee6591a7313ff","vector":[1,2,2,2,7,1,1,4]},
+    {"code":"CAT2-B02","model":"fixture-token-hash-v1","document_version":1,"content_hash":"e955731aaa2f83c36987ad259ba76d9142f394fef6899d730464688b6ffb0014","vector":[0,1,3,2,6,1,2,5]},
+    {"code":"CAT2-S01","model":"fixture-token-hash-v1","document_version":1,"content_hash":"c4fda214d011283b37a285a0f9ba9a7b6abdb31c166b0ef87224b052d593bac1","vector":[1,3,2,2,2,3,3,3]},
+    {"code":"CAT2-S02","model":"fixture-token-hash-v1","document_version":1,"content_hash":"df370a5509a8e77e24d4f36412786593f262a57a1bf294561fe8015ba76a3ca0","vector":[1,4,1,3,2,2,3,3]},
+    {"code":"CAT2-S03","model":"fixture-token-hash-v1","document_version":1,"content_hash":"c97eff53e5c53c3a248e43ee05df4403aff866fd025ecb52ef8402a59db0cd21","vector":[2,4,3,3,1,1,3,3]},
+    {"code":"CAT2-S04","model":"fixture-token-hash-v1","document_version":1,"content_hash":"3051bad752180adbf292c67c2ea0bbfb5c2efa7e3a5e37abc117c9d10866cb86","vector":[2,5,2,3,1,1,3,3]},
+    {"code":"S01","model":"fixture-token-hash-v1","document_version":1,"content_hash":"66fbd3706c8a68208a514bb22f7d3c2ea458631460f91e9d4909b4c0122c1658","vector":[0,1,0,2,0,2,0,1]},
+    {"code":"S02","model":"fixture-token-hash-v1","document_version":1,"content_hash":"e8bbdb2272aa1cdd8477248164817879e123365ab05669cf08612635b2e5baaf","vector":[0,1,0,2,0,1,1,1]},
+    {"code":"S03","model":"fixture-token-hash-v1","document_version":1,"content_hash":"15fd0e8f9f1e2167e27e946b0a11483e66340bbc0b122de20e1f1fe1afee6f38","vector":[1,1,0,1,0,2,2,0]},
+    {"code":"S04","model":"fixture-token-hash-v1","document_version":1,"content_hash":"e1dbd613195897aabba5bc0e1e9bd251f56125b2321a2406540cbd86ba16fb92","vector":[1,2,0,0,1,1,2,0]},
+    {"code":"S05","model":"fixture-token-hash-v1","document_version":1,"content_hash":"d37addfba9ba9fb0a620cda3fe29a92b536cec65b45c7f64da237ae545d8b271","vector":[0,0,0,0,1,2,1,0]},
+    {"code":"S06","model":"fixture-token-hash-v1","document_version":1,"content_hash":"d7df7e9f3b7a213535e47665e31bb10b8e7636be35f38c2b2774ba6b47ed54a5","vector":[0,0,0,2,1,1,1,0]}
+  ],
+  "queries": [
+    {"case_id":"bgm-lydian-en","query":"Lydian soundtrack","model":"fixture-token-hash-v1","vector":[0,0,0,0,1,0,1,0]},
+    {"case_id":"bgm-lydian-ja","query":"リディアンのゲーム音楽","model":"fixture-token-hash-v1","vector":[0,0,0,0,2,1,0,0]},
+    {"case_id":"bgm-mixolydian-en","query":"Mixolydian game boy","model":"fixture-token-hash-v1","vector":[0,0,0,0,3,0,0,0]},
+    {"case_id":"bgm-mixolydian-ja","query":"ミクソリディアンのゲーム音楽","model":"fixture-token-hash-v1","vector":[0,0,1,0,1,1,0,0]},
+    {"case_id":"sfx-click-fullwidth","query":"ＵＩのクリック音","model":"fixture-token-hash-v1","vector":[0,0,0,1,1,0,0,0]},
+    {"case_id":"sfx-click-en","query":"click","model":"fixture-token-hash-v1","vector":[0,0,0,0,0,1,0,0]},
+    {"case_id":"sfx-confirm-paraphrase","query":"決定したことを知らせる音","model":"fixture-token-hash-v1","vector":[1,0,0,0,0,1,0,1]},
+    {"case_id":"sfx-confirm-en","query":"confirmation","model":"fixture-token-hash-v1","vector":[0,0,0,1,0,0,0,0]},
+    {"case_id":"required-wood-mallet","query":"クリック","model":"fixture-token-hash-v1","vector":[0,0,0,0,1,0,0,0]},
+    {"case_id":"sfx-confirm-verified","query":"確認音","model":"fixture-token-hash-v1","vector":[0,0,1,0,0,0,0,0]}
+  ]
+}
