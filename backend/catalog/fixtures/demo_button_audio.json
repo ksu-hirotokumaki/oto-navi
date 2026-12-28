@@ -1,0 +1,33 @@
+[
+  {
+    "model": "catalog.source",
+    "pk": "otonavi-demo",
+    "fields": {
+      "name": "OtoNavi"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "S05",
+    "fields": {
+      "source": "otonavi-demo",
+      "kind": "sfx",
+      "category": "button",
+      "title": "デモ用ボタン音（ドライ）",
+      "creator": "OtoNavi（合成）",
+      "source_url": "https://github.com/ksu-hirotokumaki/oto-navi/issues/17"
+    }
+  },
+  {
+    "model": "catalog.audioitem",
+    "pk": "S06",
+    "fields": {
+      "source": "otonavi-demo",
+      "kind": "sfx",
+      "category": "button",
+      "title": "デモ用ボタン音（余韻あり）",
+      "creator": "OtoNavi（合成）",
+      "source_url": "https://github.com/ksu-hirotokumaki/oto-navi/issues/17"
+    }
+  }
+]

@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "code": "opengameart",
+      "name": "OpenGameArt"
+    },
+    {
+      "code": "kenney",
+      "name": "Kenney"
+    }
+  ],
+  "items": [
+    {
+      "code": "CAT2-B01",
+      "source": "opengameart",
+      "external_id": "a-music-collection/ascended-nostalgia",
+      "kind": "bgm",
+      "title": "Ascended Nostalgia",
+      "creator": "Trinity Paradox",
+      "source_url": "https://opengameart.org/content/a-music-collection",
+      "tags": [
+        "ゲーム音楽",
+        "soundtrack",
+        "Game Boy",
+        "リディアン",
+        "Lydian"
+      ],
+      "description": "配布元情報：MilkyTrackerで制作したゲーム音楽集のリディアン旋法の曲。実測：配布MP3は約52.54秒。",
+      "license": {
+        "name": "CC0 1.0 Universal",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "terms_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+        "checked_at": "2026-11-30"
+      }
+    },
+    {
+      "code": "CAT2-B02",
+      "source": "opengameart",
+      "external_id": "a-music-collection/yellow-goof",
+      "kind": "bgm",
+      "title": "Yellow Goof",
+      "creator": "Trinity Paradox",
+      "source_url": "https://opengameart.org/content/a-music-collection",
+      "tags": [
+        "ゲーム音楽",
+        "soundtrack",
+        "Game Boy",
+        "ミクソリディアン",
+        "Mixolydian"
+      ],
+      "description": "配布元情報：MilkyTrackerで制作したゲーム音楽集のミクソリディアン旋法の曲。実測：配布MP3は約107.54秒。",
+      "license": {
+        "name": "CC0 1.0 Universal",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "terms_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+        "checked_at": "2026-11-30"
+      }
+    },
+    {
+      "code": "CAT2-S01",
+      "source": "kenney",
+      "external_id": "interface-sounds/click_001",
+      "kind": "sfx",
+      "title": "Interface Sounds – Click 001",
+      "creator": "Kenney",
+      "source_url": "https://opengameart.org/content/interface-sounds",
+      "category": "button",
+      "tags": [
+        "操作音",
+        "ボタン",
+        "クリック",
+        "UI",
+        "click"
+      ],
+      "description": "配布元情報：操作音のパックに収録。個別ファイルはclick_001。実測：配布OGGは約0.100秒。",
+      "license": {
+        "name": "CC0 1.0 Universal",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "terms_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+        "checked_at": "2026-11-30"
+      }
+    },
+    {
+      "code": "CAT2-S02",
+      "source": "kenney",
+      "external_id": "interface-sounds/click_002",
+      "kind": "sfx",
+      "title": "Interface Sounds – Click 002",
+      "creator": "Kenney",
+      "source_url": "https://opengameart.org/content/interface-sounds",
+      "category": "button",
+      "tags": [
+        "操作音",
+        "ボタン",
+        "クリック",
+        "UI",
+        "click"
+      ],
+      "description": "配布元情報：操作音のパックに収録。個別ファイルはclick_002。実測：配布OGGは約0.010秒。",
+      "license": {
+        "name": "CC0 1.0 Universal",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "terms_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+        "checked_at": "2026-11-30"
+      }
+    },
+    {
+      "code": "CAT2-S03",
+      "source": "kenney",
+      "external_id": "interface-sounds/confirmation_001",
+      "kind": "sfx",
+      "title": "Interface Sounds – Confirmation 001",
+      "creator": "Kenney",
+      "source_url": "https://opengameart.org/content/interface-sounds",
+      "category": "button",
+      "tags": [
+        "操作音",
+        "確定音",
+        "UI",
+        "confirmation"
+      ],
+      "description": "配布元情報：確認音を含むパックに収録。個別ファイルはconfirmation_001。実測：配布OGGは約0.290秒。",
+      "license": {
+        "name": "CC0 1.0 Universal",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "terms_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+        "checked_at": "2026-11-30"
+      }
+    },
+    {
+      "code": "CAT2-S04",
+      "source": "kenney",
+      "external_id": "interface-sounds/confirmation_002",
+      "kind": "sfx",
+      "title": "Interface Sounds – Confirmation 002",
+      "creator": "Kenney",
+      "source_url": "https://opengameart.org/content/interface-sounds",
+      "category": "button",
+      "tags": [
+        "操作音",
+        "確定音",
+        "UI",
+        "confirmation"
+      ],
+      "description": "配布元情報：確認音を含むパックに収録。個別ファイルはconfirmation_002。実測：配布OGGは約0.539秒。",
+      "license": {
+        "name": "CC0 1.0 Universal",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "terms_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+        "checked_at": "2026-11-30"
+      }
+    }
+  ]
+}

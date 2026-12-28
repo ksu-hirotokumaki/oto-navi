@@ -1,0 +1,68 @@
+{
+  "CAT2-B01": {
+    "source": "opengameart",
+    "external_id": "a-music-collection/ascended-nostalgia",
+    "source_url": "https://opengameart.org/content/a-music-collection",
+    "license_name": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "permission_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+    "checked_at": "2026-11-30",
+    "format": "mp3",
+    "sha256": "cc48e89963d09d0a74f6e69be0a48c9237f00d7e6e462e101a0db467347102eb"
+  },
+  "CAT2-B02": {
+    "source": "opengameart",
+    "external_id": "a-music-collection/yellow-goof",
+    "source_url": "https://opengameart.org/content/a-music-collection",
+    "license_name": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "permission_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+    "checked_at": "2026-11-30",
+    "format": "mp3",
+    "sha256": "016ae464eae7f4411a80ec61a24d5420d14787682c2bb63013ef66d55a19a589"
+  },
+  "CAT2-S01": {
+    "source": "kenney",
+    "external_id": "interface-sounds/click_001",
+    "source_url": "https://opengameart.org/content/interface-sounds",
+    "license_name": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "permission_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+    "checked_at": "2026-11-30",
+    "format": "ogg",
+    "sha256": "ccfb7fa0cccdd9faec0eb16033c732b1e308d139d80f799161495d58f7adcdb9"
+  },
+  "CAT2-S02": {
+    "source": "kenney",
+    "external_id": "interface-sounds/click_002",
+    "source_url": "https://opengameart.org/content/interface-sounds",
+    "license_name": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "permission_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+    "checked_at": "2026-11-30",
+    "format": "ogg",
+    "sha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c"
+  },
+  "CAT2-S03": {
+    "source": "kenney",
+    "external_id": "interface-sounds/confirmation_001",
+    "source_url": "https://opengameart.org/content/interface-sounds",
+    "license_name": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "permission_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+    "checked_at": "2026-11-30",
+    "format": "ogg",
+    "sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a"
+  },
+  "CAT2-S04": {
+    "source": "kenney",
+    "external_id": "interface-sounds/confirmation_002",
+    "source_url": "https://opengameart.org/content/interface-sounds",
+    "license_name": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "permission_url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en",
+    "checked_at": "2026-11-30",
+    "format": "ogg",
+    "sha256": "33b17a9a9a2397c62b285c52c33a907fdffb476909c99e42dde603f6a7a8b12c"
+  }
+}
