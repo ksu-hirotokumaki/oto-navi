@@ -84,6 +84,36 @@ class FeedbackRankingTests(APITestCase):
         self.assertEqual(self.codes(after), ["B02", "B01"])
         self.assertEqual(after["latest_comparison"]["winner"], "a")
 
+    def test_short_tail_still_uses_the_tail_axis(self):
+        session = self.new_session("sfx", "button")
+        for reason in ("余韻を短く抑えられるから", "余韻を、短く抑えられるから", "余韻が短いので好み",
+                       "Aの余韻が短いので好み", "余韻が少し短いから", "短い余韻が好き"):
+            with self.subTest(reason=reason):
+                self.save(session, "S05", "S06", reason, winner="a")
+                result = self.results(session)
+                self.assertEqual(result["feedback_ranking"]["axis"], "tail")
+                self.assertEqual(self.codes(result), ["S05", "S06", "S03", "S04"])
+
+    def test_short_tail_comparison_keeps_legacy_behavior_after_refining_search(self):
+        session = self.new_session("sfx", "button")
+        reason = "余韻を短く抑えられるから"
+        self.save(session, "S05", "S06", reason, winner="a")
+        result = self.results(session)
+        comparison = result["latest_comparison"]
+        self.assertEqual(comparison["reason"], reason)
+        self.assertEqual(self.results(session), result)
+
+        response = self.client.patch(
+            reverse("search_session_detail", args=[session.pk]),
+            {"revision": session.revision, "category": ""}, format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        refined = response.json()
+        self.assertEqual(refined["session"]["revision"], 2)
+        self.assertEqual(refined["latest_comparison"], comparison)
+        self.assertEqual(refined["feedback_ranking"]["axis"], "tail")
+        self.assertEqual(self.codes(refined)[:2], ["S05", "S06"])
+
     def test_unrecognized_or_multiple_axes_keep_default_order_and_record(self):
         session = self.new_session("bgm", "wood_mallet")
         for reason in ("雰囲気が合うから", "テンポと余韻が合うから"):
