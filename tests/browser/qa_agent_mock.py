@@ -50,6 +50,37 @@ def make_test_audio(directory, manifest, data):
     manifest.write_text(json.dumps(approvals), encoding="utf-8")
 
 
+def make_duration_fixtures(root, data, previews):
+    # Keep synthetic hashes and measurements in this run's temporary directory only.
+    from catalog.duration_evidence import DURATION_MANIFEST
+
+    approvals = json.loads((data / "catalog-02a-previews.json").read_text(encoding="utf-8"))
+    records = json.loads(DURATION_MANIFEST.read_text(encoding="utf-8"))
+    for code, record in records.items():
+        path = root / "audio" / "catalog" / f"{code}.ogg"
+        seconds = record["duration_ms"] / 1000
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+             f"sine=frequency=440:sample_rate=64000:duration={seconds}",
+             "-ac", "2", "-strict", "experimental", "-c:a", "vorbis", str(path)],
+            check=True,
+        )
+        duration = subprocess.check_output(
+            ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+             "stream=duration", "-of", "csv=p=0", str(path)], text=True,
+        )
+        measured = round(float(duration) * 1000)
+        if measured != record["duration_ms"]:
+            raise AssertionError(f"{code}: unexpected synthetic duration {duration}")
+        record["sha256"] = sha256(path.read_bytes()).hexdigest()
+        approvals[code]["sha256"] = record["sha256"]
+        print(f"Synthetic {code}: {measured} ms, SHA-256 {record['sha256']}", flush=True)
+    previews.write_text(json.dumps({code: approvals[code] for code in records}), encoding="utf-8")
+    manifest = root / "durations.json"
+    manifest.write_text(json.dumps(records), encoding="utf-8")
+    return manifest
+
+
 def catalog_records():
     from catalog.models import AudioItem
 
@@ -192,6 +223,7 @@ def run():
     source.add_argument("--search-ac12", action="store_true", help="check search states and retry at both viewport widths")
     source.add_argument("--offline-ac09", action="store_true", help="check offline manual exploration with the unconfigured Agent")
     source.add_argument("--keyboard-ac08", action="store_true", help="check keyboard-only exploration at both viewport widths")
+    source.add_argument("--dlg-01-ab", action="store_true", help="check A/B duration with synthetic OGG fixtures")
     source.add_argument("--preview-ac03", action="store_true", help="check preview recovery with an invalid temporary MP3")
     source.add_argument("--license-ac06", action="store_true", help="check an item without license evidence")
     source.add_argument("--clarification-ac02", action="store_true", help="check manual clarification and direct search")
@@ -235,6 +267,10 @@ def run():
                     search_ac12=args.search_ac12, offline_ac09=args.offline_ac09, preview_ac03=args.preview_ac03,
                     license_ac06=args.license_ac06,
                 ))
+                if args.dlg_01_ab:
+                    data = REPO / "backend" / "catalog" / "data"
+                    manifest = make_duration_fixtures(root, data, root / "previews.json")
+                    stack.enter_context(patch("catalog.duration_evidence.DURATION_MANIFEST", manifest))
                 print(f"QA URL: {url}", flush=True)
                 if args.serve_only:
                     server.serve_forever()
@@ -243,7 +279,9 @@ def run():
                 worker.start()
                 try:
                     suite = "agent-mock.spec.mjs"
-                    if args.search_ac12:
+                    if args.dlg_01_ab:
+                        suite = "dlg-01-ab-duration.spec.mjs"
+                    elif args.search_ac12:
                         suite = "search-ac12.spec.mjs"
                     elif args.offline_ac09:
                         suite = "offline-ac09.spec.mjs"

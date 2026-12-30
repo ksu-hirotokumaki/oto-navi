@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from .comparisons import latest_comparison, record_comparison
 from .listening import latest_tempo_feedback, rank_by_tempo, record_listening_feedback
 from .models import SearchSession
-from .recommendations import rank_with_feedback
+from .recommendations import duration_reason, rank_with_feedback
 from .serializers import (
     ComparisonInputSerializer,
     ListeningFeedbackInputSerializer,
@@ -31,13 +31,15 @@ from .session_use_cases import SearchSessionConflict, load_search, refine_search
 
 def search_session_payload(session, results):
     comparison = latest_comparison(session)
+    if comparison and comparison.revision != session.revision and duration_reason(comparison.reason) is not None:
+        comparison = None
     items, match_reason, empty_reason = results
     tempo_feedback = latest_tempo_feedback(session, comparison)
     listening_ranking = feedback_ranking = None
     if tempo_feedback is not None:
         ranked, listening_ranking = rank_by_tempo(items, tempo_feedback)
     else:
-        ranked, feedback_ranking = rank_with_feedback(items, comparison)
+        ranked, feedback_ranking = rank_with_feedback(items, comparison, session)
     history = list(session.listening_feedback.all()[:20])
     return {
         "session": {
